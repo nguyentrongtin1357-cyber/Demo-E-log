@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>Mô phỏng Bảo mật &amp; Quyền riêng tư trong Giao nhận</title>
+  <style>
+    :root {
+      color-scheme: light;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #ffffff;
+      color: #111111;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 18px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 32px 24px 64px;
+    }
+
+    .sim-banner {
+      border: 1px solid #d4d4d8;
+      border-left: 4px solid #1d4ed8;
+      padding: 12px 16px;
+      margin-bottom: 24px;
+      font-size: 15px;
+      background-color: #ffffff;
+      color: #27272a;
+    }
+
+    h1 {
+      font-size: 30px;
+      line-height: 1.25;
+      margin: 0 0 8px 0;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: #111111;
+    }
+
+    .subtitle {
+      margin: 0 0 24px 0;
+      color: #52525b;
+      font-size: 17px;
+    }
+
+    .top-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding-bottom: 20px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid #e4e4e7;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      border: 1px solid #1d4ed8;
+      background-color: #ffffff;
+    }
+
+    .mode-btn {
+      appearance: none;
+      border: none;
+      background-color: #ffffff;
+      color: #111111;
+      height: 44px;
+      padding: 0 20px;
+      font-size: 16px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .mode-btn + .mode-btn {
+      border-left: 1px solid #1d4ed8;
+    }
+
+    .mode-btn.active {
+      background-color: #1d4ed8;
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 28px;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: 1px solid #d4d4d8;
+      background-color: #ffffff;
+      color: #111111;
+      height: 44px;
+      padding: 0 18px;
+      font-size: 16px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      border-color: #1d4ed8;
+      background-color: #1d4ed8;
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .panel {
+      display: none;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    h2 {
+      font-size: 23px;
+      line-height: 1.3;
+      margin: 0 0 8px 0;
+      font-weight: 700;
+      color: #111111;
+    }
+
+    .desc {
+      margin: 0 0 20px 0;
+      color: #3f3f46;
+      font-size: 17px;
+    }
+
+    .card {
+      border: 1px solid #d4d4d8;
+      padding: 24px;
+      margin-bottom: 20px;
+      background-color: #ffffff;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px 20px;
+      margin-bottom: 20px;
+    }
+
+    .field label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 6px;
+      font-size: 15px;
+      color: #18181b;
+    }
+
+    .field select,
+    .field input {
+      width: 100%;
+      height: 44px;
+      padding: 0 12px;
+      font-size: 16px;
+      font-family: inherit;
+      border: 1px solid #d4d4d8;
+      background-color: #ffffff;
+      color: #111111;
+    }
+
+    .field select:focus,
+    .field input:focus,
+    .btn:focus,
+    .tab-btn:focus,
+    .mode-btn:focus {
+      outline: 2px solid #1d4ed8;
+      outline-offset: 2px;
+    }
+
+    .field input:disabled,
+    .field input[readonly] {
+      background-color: #ffffff;
+      color: #52525b;
+      border-color: #e4e4e7;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid #1d4ed8;
+      background-color: #1d4ed8;
+      color: #ffffff;
+      height: 44px;
+      padding: 0 18px;
+      font-size: 16px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      border: 1px solid #d4d4d8;
+      background-color: #ffffff;
+      color: #111111;
+      font-weight: 500;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .result-box {
+      border: 2px solid #d4d4d8;
+      padding: 20px 24px;
+      margin-top: 20px;
+      background-color: #ffffff;
+    }
+
+    .result-box.allow {
+      border-color: #15803d;
+    }
+
+    .result-box.deny {
+      border-color: #b91c1c;
+    }
+
+    .status-line {
+      font-weight: 700;
+      margin: 0 0 10px 0;
+      font-size: 20px;
+      line-height: 1.35;
+    }
+
+    .status-allow {
+      color: #15803d;
+    }
+
+    .status-deny {
+      color: #b91c1c;
+    }
+
+    .explain {
+      margin: 14px 0 0 0;
+      padding-top: 12px;
+      border-top: 1px solid #e4e4e7;
+      font-size: 16px;
+      color: #27272a;
+    }
+
+    .data-list {
+      margin: 8px 0 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .data-list li {
+      padding: 4px 0;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 14px;
+      word-break: break-all;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+      font-size: 15px;
+      table-layout: fixed;
+    }
+
+    th, td {
+      border: 1px solid #d4d4d8;
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+      word-wrap: break-word;
+    }
+
+    th {
+      font-weight: 700;
+      background-color: #ffffff;
+      color: #111111;
+    }
+
+    th:nth-child(1), td:nth-child(1) {
+      width: 140px;
+    }
+
+    th:nth-child(3), td:nth-child(3) {
+      width: 185px;
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        padding: 20px 16px 48px;
+      }
+
+      h1 {
+        font-size: 24px;
+      }
+
+      h2 {
+        font-size: 20px;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .card {
+        padding: 16px;
+      }
+
+      th:nth-child(1), td:nth-child(1) {
+        width: 96px;
+      }
+
+      th:nth-child(3), td:nth-child(3) {
+        width: 120px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="sim-banner">
+      <strong>Lưu ý:</strong> Đây là trang web mô phỏng dùng dữ liệu giả để thuyết trình, không kết nối hệ thống thật.
+    </div>
+
+    <h1>Bảo mật thông tin và quyền riêng tư trong giao nhận</h1>
+    <p class="subtitle">So sánh trực quan trạng thái trước và sau khi áp dụng các biện pháp bảo vệ.</p>
+
+    <div class="top-controls">
+      <div class="mode-switch" role="group" aria-label="Chế độ bảo vệ">
+        <button type="button" id="btnModeBefore" class="mode-btn active">Trước khi bảo vệ</button>
+        <button type="button" id="btnModeAfter" class="mode-btn">Sau khi bảo vệ</button>
+      </div>
+      <button type="button" id="btnResetAll" class="btn btn-secondary">Làm lại</button>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="tab1">1. Lộ địa chỉ</button>
+      <button type="button" class="tab-btn" data-tab="tab2">2. Mất tài khoản</button>
+      <button type="button" class="tab-btn" data-tab="tab3">3. Sửa COD</button>
+      <button type="button" class="tab-btn" data-tab="tab4">4. Link tra cứu</button>
+    </div>
+
+    <!-- TAB 1: LỘ ĐỊA CHỈ -->
+    <section id="tab1" class="panel active">
+      <h2>1. Lộ địa chỉ và số điện thoại khách hàng</h2>
+      <p class="desc" id="tab1Desc"></p>
+
+      <div class="card">
+        <div class="form-grid">
+          <div class="field">
+            <label for="t1Order">Mã đơn hàng</label>
+            <select id="t1Order">
+              <option value="10231">Đơn 10231 (của Shipper A)</option>
+              <option value="10232">Đơn 10232 (của Shipper B)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="t1Shipper">Người đang truy vấn</label>
+            <select id="t1Shipper">
+              <option value="Shipper A">Shipper A</option>
+              <option value="Shipper B">Shipper B</option>
+              <option value="Người lạ">Người lạ</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="t1Status">Trạng thái đơn</label>
+            <select id="t1Status">
+              <option value="Đang giao">Đang giao</option>
+              <option value="Đã giao">Đã giao</option>
+              <option value="Chờ lấy">Chờ lấy</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="t1Distance">Khoảng cách tới điểm giao (m)</label>
+            <input type="number" id="t1Distance" value="300" min="0" max="10000" step="50">
+          </div>
+        </div>
+        <div class="actions">
+          <button type="button" id="t1BtnCheck" class="btn">Xem thông tin đơn</button>
+          <button type="button" id="t1BtnReset" class="btn btn-secondary">Làm lại</button>
+        </div>
+      </div>
+
+      <div id="t1Result" class="result-box" hidden></div>
+    </section>
+
+    <!-- TAB 2: MẤT TÀI KHOẢN -->
+    <section id="tab2" class="panel">
+      <h2>2. Mất tài khoản qua trang giả mạo</h2>
+      <p class="desc" id="tab2Desc"></p>
+
+      <div class="card">
+        <div class="form-grid">
+          <div class="field">
+            <label for="t2Domain">Trang web đang mở</label>
+            <select id="t2Domain">
+              <option value="giaohang.example">giaohang.example (Trang thật)</option>
+              <option value="giaohang-xacnhan.example">giaohang-xacnhan.example (Trang giả)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="t2Method">Cách đăng nhập</label>
+            <select id="t2Method">
+              <option value="password_otp">Mật khẩu + OTP</option>
+              <option value="passkey">Passkey</option>
+            </select>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="button" id="t2BtnLogin" class="btn">Thử đăng nhập</button>
+          <button type="button" id="t2BtnPayout" class="btn btn-secondary">Đổi tài khoản nhận tiền</button>
+          <button type="button" id="t2BtnReset" class="btn btn-secondary">Làm lại</button>
+        </div>
+      </div>
+
+      <div id="t2Result" class="result-box" hidden></div>
+    </section>
+
+    <!-- TAB 3: SỬA COD -->
+    <section id="tab3" class="panel">
+      <h2>3. Sửa tiền thu hộ (COD) và chuỗi kiểm toán</h2>
+      <p class="desc" id="tab3Desc"></p>
+
+      <div class="card">
+        <div class="form-grid">
+          <div class="field">
+            <label for="t3Amount">Số tiền COD mới (đ)</label>
+            <input type="number" id="t3Amount" value="350000" min="0" step="1000">
+          </div>
+          <div class="field">
+            <label>COD ban đầu</label>
+            <input type="text" value="500.000 đ" disabled>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="button" id="t3BtnPropose" class="btn">Lan đề xuất sửa COD</button>
+          <button type="button" id="t3BtnApprove" class="btn btn-secondary">Minh duyệt</button>
+          <button type="button" id="t3BtnTamper" class="btn btn-secondary">Sửa lén bản ghi cũ</button>
+          <button type="button" id="t3BtnRehash" class="btn btn-secondary">Tính lại cả chuỗi</button>
+          <button type="button" id="t3BtnCheckpoint" class="btn btn-secondary">Đối chiếu checkpoint</button>
+          <button type="button" id="t3BtnReset" class="btn btn-secondary">Làm lại</button>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Bước</th>
+              <th>Nội dung</th>
+              <th>Hash SHA-256 (rút gọn)</th>
+            </tr>
+          </thead>
+          <tbody id="t3ChainBody"></tbody>
+        </table>
+      </div>
+
+      <div id="t3Result" class="result-box" hidden></div>
+    </section>
+
+    <!-- TAB 4: LINK TRA CỨU -->
+    <section id="tab4" class="panel">
+      <h2>4. Link tra cứu đơn hàng cho khách</h2>
+      <p class="desc" id="tab4Desc"></p>
+
+      <div class="card">
+        <div class="form-grid">
+          <div class="field">
+            <label for="t4Order">Chọn đơn tạo link</label>
+            <select id="t4Order">
+              <option value="10231">Đơn 10231</option>
+              <option value="10232">Đơn 10232</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Link hiện tại</label>
+            <input type="text" id="t4LinkPreview" class="mono" readonly>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="button" id="t4BtnOpen" class="btn">Mở link tra cứu</button>
+          <button type="button" id="t4BtnTamper" class="btn btn-secondary">Thử sửa link</button>
+          <button type="button" id="t4BtnExpire" class="btn btn-secondary">Để hết hạn</button>
+          <button type="button" id="t4BtnReset" class="btn btn-secondary">Làm lại</button>
+        </div>
+      </div>
+
+      <div id="t4Result" class="result-box" hidden></div>
+    </section>
+  </div>
+
+  <script>
+    const ORDERS = {
+      "10231": {
+        id: "10231",
+        uuid: "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
+        name: "Nguyễn Văn A",
+        phone: "0901234123",
+        proxyPhone: "1900-0001 (số trung gian)",
+        address: "12 Đường Mẫu, Phường 1",
+        shipper: "Shipper A",
+        statusText: "Đang giao hàng"
+      },
+      "10232": {
+        id: "10232",
+        uuid: "10ba038e-48da-487b-96e8-8d3b99b6d1a8",
+        name: "Trần Thị B",
+        phone: "0912345456",
+        proxyPhone: "1900-0002 (số trung gian)",
+        address: "34 Đường Thử, Phường 2",
+        shipper: "Shipper B",
+        statusText: "Đang giao hàng"
+      }
+    };
+
+    let mode = "before"; // "before" | "after"
+
+    // Tab 3 state
+    let t3PendingProposal = null;
+    let t3Chain = [];
+    let t3CheckpointHash = "";
+
+    // Tab 4 state
+    let t4State = {
+      orderId: "10231",
+      exp: 0,
+      simulatedNow: 0,
+      sig: "",
+      tampered: false
+    };
+
+    async function sha256Hex(text) {
+      const data = new TextEncoder().encode(text);
+      const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      return hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    async function hmacSha256Hex(secret, message) {
+      const enc = new TextEncoder();
+      const key = await crypto.subtle.importKey(
+        "raw",
+        enc.encode(secret),
+        { name: "HMAC", hash: "SHA-256" },
+        false,
+        ["sign"]
+      );
+      const sigBuffer = await crypto.subtle.sign("HMAC", key, enc.encode(message));
+      const sigArray = Array.from(new Uint8Array(sigBuffer));
+      return sigArray.map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function showResult(elId, type, title, detailsHtml, explanation) {
+      const box = document.getElementById(elId);
+      box.hidden = false;
+      box.className = "result-box " + (type === "allow" ? "allow" : "deny");
+      const statusClass = type === "allow" ? "status-allow" : "status-deny";
+      box.innerHTML =
+        `<p class="status-line ${statusClass}">${title}</p>` +
+        detailsHtml +
+        `<p class="explain"><strong>Giải thích:</strong> ${explanation}</p>`;
+    }
+
+    function hideResult(elId) {
+      const box = document.getElementById(elId);
+      box.hidden = true;
+      box.innerHTML = "";
+    }
+
+    function updateDescriptions() {
+      const isBefore = mode === "before";
+      document.getElementById("tab1Desc").textContent = isBefore
+        ? "Trước khi bảo vệ: chỉ cần biết mã đơn là xem được toàn bộ tên, số điện thoại thật và địa chỉ."
+        : "Sau khi bảo vệ: chỉ đúng shipper phụ trách, đơn đang giao và trong bán kính 500 m mới thấy địa chỉ; số điện thoại thật được thay bằng số trung gian.";
+      document.getElementById("tab2Desc").textContent = isBefore
+        ? "Trước khi bảo vệ: trang giả lấy mật khẩu và OTP, kẻ gian đăng nhập và đổi tài khoản nhận tiền ngay."
+        : "Sau khi bảo vệ: passkey khóa theo tên miền thật giaohang.example; đổi tài khoản nhận tiền phải chờ duyệt 24 giờ.";
+      document.getElementById("tab3Desc").textContent = isBefore
+        ? "Trước khi bảo vệ: một người có thể tự sửa COD mà không cần duyệt chéo hay chuỗi băm kiểm toán."
+        : "Sau khi bảo vệ: cần Lan đề xuất và Minh duyệt, mỗi bước nối vào hash chain SHA-256 và đối chiếu với checkpoint.";
+      document.getElementById("tab4Desc").textContent = isBefore
+        ? "Trước khi bảo vệ: link tra cứu chỉ chứa mã đơn, sửa mã đơn là xem được đơn của người khác."
+        : "Sau khi bảo vệ: link có chữ ký HMAC-SHA256 và thời hạn; trang tra cứu chỉ hiện trạng thái đơn.";
+    }
+
+    // Mode switch
+    document.getElementById("btnModeBefore").addEventListener("click", () => {
+      mode = "before";
+      document.getElementById("btnModeBefore").classList.add("active");
+      document.getElementById("btnModeAfter").classList.remove("active");
+      updateDescriptions();
+      resetAll();
+    });
+
+    document.getElementById("btnModeAfter").addEventListener("click", () => {
+      mode = "after";
+      document.getElementById("btnModeAfter").classList.add("active");
+      document.getElementById("btnModeBefore").classList.remove("active");
+      updateDescriptions();
+      resetAll();
+    });
+
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // TAB 1 LOGIC
+    function resetTab1() {
+      document.getElementById("t1Order").value = "10231";
+      document.getElementById("t1Shipper").value = "Shipper A";
+      document.getElementById("t1Status").value = "Đang giao";
+      document.getElementById("t1Distance").value = "300";
+      hideResult("t1Result");
+    }
+
+    document.getElementById("t1BtnCheck").addEventListener("click", () => {
+      const orderId = document.getElementById("t1Order").value;
+      const shipper = document.getElementById("t1Shipper").value;
+      const status = document.getElementById("t1Status").value;
+      const rawDist = document.getElementById("t1Distance").value.trim();
+      const distance = Number(rawDist);
+      const order = ORDERS[orderId];
+
+      if (mode === "before") {
+        const html = `<ul class="data-list">
+          <li><strong>Mã đơn:</strong> ${order.id}</li>
+          <li><strong>Khách hàng:</strong> ${order.name}</li>
+          <li><strong>SĐT thật:</strong> ${order.phone}</li>
+          <li><strong>Địa chỉ:</strong> ${order.address}</li>
+          <li><strong>Shipper phụ trách:</strong> ${order.shipper}</li>
+        </ul>`;
+        showResult(
+          "t1Result",
+          "allow",
+          "CHO PHÉP XEM TOÀN BỘ THÔNG TIN",
+          html,
+          "Hệ thống không kiểm tra người xem, trạng thái đơn hay khoảng cách nên ai biết mã đơn cũng xem được hết."
+        );
+        return;
+      }
+
+      if (shipper !== order.shipper) {
+        showResult(
+          "t1Result",
+          "deny",
+          "TỪ CHỐI TRUY CẬP",
+          `<p>Đơn ${order.id} chỉ cấp quyền cho ${order.shipper}, không cấp cho ${shipper}.</p>`,
+          "Chỉ đúng shipper được phân công mới có quyền xem thông tin giao nhận của đơn hàng."
+        );
+        return;
+      }
+
+      if (status !== "Đang giao") {
+        showResult(
+          "t1Result",
+          "deny",
+          "TỪ CHỐI HIỂN THỊ ĐỊA CHỈ",
+          `<p>Trạng thái hiện tại là "${status}", không phải "Đang giao".</p>`,
+          "Địa chỉ chỉ được mở khi đơn đang ở trạng thái giao hàng để tránh lộ thông tin trước hoặc sau ca giao."
+        );
+        return;
+      }
+
+      if (rawDist === "" || isNaN(distance) || distance < 0 || distance > 500) {
+        const msg = rawDist === "" || isNaN(distance) || distance < 0
+          ? "Khoảng cách không hợp lệ (trống hoặc nhỏ hơn 0 m)."
+          : `Khoảng cách hiện tại là ${distance} m (vượt quá giới hạn 500 m).`;
+        showResult(
+          "t1Result",
+          "deny",
+          "TỪ CHỐI HIỂN THỊ ĐỊA CHỈ",
+          `<p>${msg}</p>`,
+          "Shipper chỉ thấy địa chỉ chi tiết khi có vị trí hợp lệ trong phạm vi 500 m quanh điểm giao."
+        );
+        return;
+      }
+
+      const html = `<ul class="data-list">
+        <li><strong>Mã đơn:</strong> ${order.id}</li>
+        <li><strong>Khách hàng:</strong> ${order.name}</li>
+        <li><strong>Liên hệ:</strong> ${order.proxyPhone}</li>
+        <li><strong>Địa chỉ:</strong> ${order.address}</li>
+      </ul>`;
+      showResult(
+        "t1Result",
+        "allow",
+        "CHO PHÉP XEM ĐỊA CHỈ GIAO HÀNG",
+        html,
+        "Đúng shipper, đúng trạng thái đang giao và trong bán kính 500 m; số điện thoại thật được che bằng số trung gian."
+      );
+    });
+
+    document.getElementById("t1BtnReset").addEventListener("click", resetTab1);
+
+    // TAB 2 LOGIC
+    function resetTab2() {
+      document.getElementById("t2Domain").value = "giaohang.example";
+      document.getElementById("t2Method").value = "password_otp";
+      hideResult("t2Result");
+    }
+
+    document.getElementById("t2BtnLogin").addEventListener("click", () => {
+      const domain = document.getElementById("t2Domain").value;
+      const method = document.getElementById("t2Method").value;
+
+      if (mode === "before") {
+        if (domain === "giaohang-xacnhan.example") {
+          const detail = method === "passkey"
+            ? `<p>Chế độ trước bảo vệ chưa có Passkey; trang <span class="mono">giaohang-xacnhan.example</span> chuyển sang hỏi mật khẩu + OTP và đánh cắp tài khoản.</p>`
+            : `<p>Trang <span class="mono">giaohang-xacnhan.example</span> đã thu thập mật khẩu và mã OTP.</p>`;
+          showResult(
+            "t2Result",
+            "allow",
+            "ĐĂNG NHẬP THÀNH CÔNG TRÊN TRANG GIẢ (LỘ TÀI KHOẢN)",
+            detail,
+            "Mật khẩu và OTP không tự kiểm tra tên miền nên người dùng nhập vào trang giả vẫn bị đánh cắp."
+          );
+        } else {
+          const msg = method === "passkey"
+            ? `<p>Chế độ trước bảo vệ chưa hỗ trợ Passkey; người dùng đăng nhập vào <span class="mono">${domain}</span> bằng Mật khẩu + OTP.</p>`
+            : `<p>Đăng nhập vào <span class="mono">${domain}</span> bằng Mật khẩu + OTP.</p>`;
+          showResult(
+            "t2Result",
+            "allow",
+            "ĐĂNG NHẬP THÀNH CÔNG",
+            msg,
+            "Người dùng đăng nhập bình thường trên trang thật giaohang.example."
+          );
+        }
+        return;
+      }
+
+      // After protection
+      if (domain === "giaohang-xacnhan.example") {
+        if (method === "passkey") {
+          showResult(
+            "t2Result",
+            "deny",
+            "PASSKEY TỪ CHỐI ĐĂNG NHẬP",
+            `<p>Tên miền hiện tại là <span class="mono">giaohang-xacnhan.example</span>, không khớp <span class="mono">giaohang.example</span>.</p>`,
+            "Passkey gắn chặt với tên miền thật nên tự động chặn đứng trang giả mạo."
+          );
+        } else {
+          showResult(
+            "t2Result",
+            "deny",
+            "LỘ MẬT KHẨU + TOTP TRÊN TRANG GIẢ (NHƯNG BỊ GIỚI HẠN QUYỀN)",
+            `<p>Trang giả <span class="mono">giaohang-xacnhan.example</span> vẫn lấy được mật khẩu + TOTP, nhưng hệ thống thật giới hạn quyền phiên TOTP và khóa đổi tài khoản nhận tiền.</p>`,
+            "Hệ thống không kiểm soát được trang giả, nhưng giới hạn quyền TOTP dự phòng giúp kẻ gian không thể rút tiền ngay."
+          );
+        }
+      } else {
+        if (method === "passkey") {
+          showResult(
+            "t2Result",
+            "allow",
+            "ĐĂNG NHẬP AN TOÀN BẰNG PASSKEY",
+            `<p>Passkey xác thực thành công cho tên miền <span class="mono">giaohang.example</span>.</p>`,
+            "Khóa mật mã khớp đúng tên miền giaohang.example nên cho phép đăng nhập đầy đủ quyền."
+          );
+        } else {
+          showResult(
+            "t2Result",
+            "allow",
+            "ĐĂNG NHẬP DỰ PHÒNG (TOTP) — QUYỀN HẠN CHẾ",
+            `<p>Đăng nhập bằng Mật khẩu + TOTP trên <span class="mono">giaohang.example</span>; các thao tác nhạy cảm bị giới hạn.</p>`,
+            "TOTP dự phòng vẫn hoạt động trên trang thật nhưng bị giới hạn quyền để giảm rủi ro."
+          );
+        }
+      }
+    });
+
+    document.getElementById("t2BtnPayout").addEventListener("click", () => {
+      if (mode === "before") {
+        showResult(
+          "t2Result",
+          "allow",
+          "ĐÃ ĐỔI TÀI KHOẢN NHẬN TIỀN NGAY LẬP TỨC",
+          `<p>Tiền thu hộ sẽ chuyển sang tài khoản mới ngay sau khi kẻ gian bấm xác nhận.</p>`,
+          "Không có thời gian chờ nên kẻ gian chiếm quyền là rút được tiền ngay."
+        );
+      } else {
+        showResult(
+          "t2Result",
+          "deny",
+          "TẠM GIỮ YÊU CẦU — CHỜ DUYỆT 24 GIỜ",
+          `<p>Yêu cầu đổi tài khoản nhận tiền được đưa vào hàng đợi 24 giờ và gửi cảnh báo cho chủ tài khoản.</p>`,
+          "Khoảng trễ 24 giờ giúp chủ tài khoản kịp phát hiện và hủy thao tác nếu bị xâm nhập."
+        );
+      }
+    });
+
+    document.getElementById("t2BtnReset").addEventListener("click", resetTab2);
+
+    // TAB 3 LOGIC
+    async function verifyTab3Chain() {
+      let prev = "0";
+      for (let i = 0; i < t3Chain.length; i++) {
+        const expectedHash = await sha256Hex(`${t3Chain[i].content}|PREV:${prev}`);
+        if (t3Chain[i].prev !== prev || t3Chain[i].hash !== expectedHash) {
+          return { valid: false, reason: `Sai lệch tại bước "${t3Chain[i].step}".`, computedLast: expectedHash };
+        }
+        prev = expectedHash;
+      }
+      if (prev !== t3CheckpointHash) {
+        return { valid: false, reason: "Hash cuối không khớp với checkpoint độc lập.", computedLast: prev };
+      }
+      return { valid: true, computedLast: prev };
+    }
+
+    async function initTab3Chain() {
+      t3PendingProposal = null;
+      const b0Content = "COD ban đầu: 500.000 đ";
+      const b0Hash = await sha256Hex(`${b0Content}|PREV:0`);
+      t3Chain = [
+        { step: "Khởi tạo", content: b0Content, prev: "0", hash: b0Hash }
+      ];
+      t3CheckpointHash = b0Hash;
+      renderTab3Chain();
+      hideResult("t3Result");
+      document.getElementById("t3Amount").value = "350000";
+      updateTab3Buttons();
+    }
+
+    function updateTab3Buttons() {
+      const isAfter = mode === "after";
+      document.getElementById("t3BtnApprove").disabled = !isAfter;
+      document.getElementById("t3BtnTamper").disabled = !isAfter;
+      document.getElementById("t3BtnRehash").disabled = !isAfter;
+      document.getElementById("t3BtnCheckpoint").disabled = !isAfter;
+    }
+
+    function renderTab3Chain() {
+      const tbody = document.getElementById("t3ChainBody");
+      tbody.innerHTML = t3Chain.map(item =>
+        `<tr>
+          <td>${item.step}</td>
+          <td>${item.content}</td>
+          <td class="mono">${mode === "before" ? "Không có" : item.hash.slice(0, 16) + "..."}</td>
+        </tr>`
+      ).join("");
+    }
+
+    function formatCodAmount() {
+      const raw = document.getElementById("t3Amount").value.trim();
+      const num = Number(raw);
+      if (raw === "" || isNaN(num) || !Number.isInteger(num) || num <= 0) return null;
+      return num.toLocaleString("vi-VN") + " đ";
+    }
+
+    document.getElementById("t3BtnPropose").addEventListener("click", async () => {
+      const amount = formatCodAmount();
+      if (!amount) {
+        t3PendingProposal = null;
+        showResult(
+          "t3Result",
+          "deny",
+          "SỐ TIỀN COD KHÔNG HỢP LỆ",
+          `<p>Vui lòng nhập số tiền COD là số nguyên dương (lớn hơn 0).</p>`,
+          "Hệ thống chỉ chấp nhận số tiền COD nguyên dương hợp lệ."
+        );
+        return;
+      }
+
+      if (mode === "before") {
+        t3Chain.push({ step: "Sửa trực tiếp", content: `Đổi COD thành ${amount} (không cần duyệt)`, prev: "0", hash: "" });
+        renderTab3Chain();
+        showResult(
+          "t3Result",
+          "allow",
+          "ĐÃ SỬA COD NGAY LẬP TỨC",
+          `<p>COD đổi từ 500.000 đ thành ${amount} chỉ với một thao tác.</p>`,
+          "Không có bước duyệt chéo và không có chuỗi băm kiểm toán nên một cá nhân có thể tự ý sửa số tiền."
+        );
+        return;
+      }
+
+      t3PendingProposal = amount;
+      showResult(
+        "t3Result",
+        "deny",
+        "CHỜ MINH DUYỆT",
+        `<p>Lan đã đề xuất sửa COD thành ${amount}. Thay đổi chưa có hiệu lực.</p>`,
+        "Cơ chế duyệt hai người tách biệt người đề xuất (Lan) và người phê duyệt (Minh)."
+      );
+    });
+
+    document.getElementById("t3BtnApprove").addEventListener("click", async () => {
+      if (!t3PendingProposal) {
+        showResult(
+          "t3Result",
+          "deny",
+          "CHƯA CÓ ĐỀ XUẤT",
+          `<p>Cần Lan đề xuất sửa COD trước khi Minh duyệt.</p>`,
+          "Quy trình bắt buộc phải có bước đề xuất hợp lệ trước khi phê duyệt."
+        );
+        return;
+      }
+      const check = await verifyTab3Chain();
+      if (!check.valid) {
+        showResult(
+          "t3Result",
+          "deny",
+          "TỪ CHỐI DUYỆT: CHUỖI ĐÃ BỊ CAN THIỆP",
+          `<p>${check.reason} Không thể ghi đè checkpoint khi chuỗi hiện tại không toàn vẹn.</p>`,
+          "Hệ thống kiểm tra toàn vẹn chuỗi trước khi duyệt để ngăn kẻ gian hợp thức hóa dữ liệu giả."
+        );
+        return;
+      }
+      const prevHash = t3Chain[t3Chain.length - 1].hash;
+      const content = `Lan đề xuất, Minh duyệt COD: ${t3PendingProposal}`;
+      const newHash = await sha256Hex(`${content}|PREV:${prevHash}`);
+      t3Chain.push({ step: "Duyệt 2 người", content, prev: prevHash, hash: newHash });
+      t3CheckpointHash = newHash;
+      t3PendingProposal = null;
+      renderTab3Chain();
+      showResult(
+        "t3Result",
+        "allow",
+        "ĐÃ DUYỆT VÀ GHI VÀO HASH CHAIN",
+        `<p>Minh đã duyệt. Hash mới: <span class="mono">${newHash.slice(0, 16)}...</span></p>`,
+        "Thay đổi được xác nhận bởi hai người và khóa vào chuỗi hash SHA-256."
+      );
+    });
+
+    document.getElementById("t3BtnTamper").addEventListener("click", () => {
+      t3Chain[0].content = "COD ban đầu: 100.000 đ (BỊ SỬA LÉN)";
+      renderTab3Chain();
+      showResult(
+        "t3Result",
+        "deny",
+        "ĐÃ SỬA LÉN BẢN GHI CŨ",
+        `<p>Nội dung dòng đầu bị sửa thành 100.000 đ nhưng mã hash cũ vẫn giữ nguyên.</p>`,
+        "Dữ liệu bị thay đổi làm mất khớp với mã hash đã lưu."
+      );
+    });
+
+    document.getElementById("t3BtnRehash").addEventListener("click", async () => {
+      let prev = "0";
+      for (let i = 0; i < t3Chain.length; i++) {
+        t3Chain[i].prev = prev;
+        t3Chain[i].hash = await sha256Hex(`${t3Chain[i].content}|PREV:${prev}`);
+        prev = t3Chain[i].hash;
+      }
+      renderTab3Chain();
+      const match = prev === t3CheckpointHash;
+      showResult(
+        "t3Result",
+        match ? "allow" : "deny",
+        match ? "ĐÃ TÍNH LẠI CHUỖI (VẪN KHỚP CHECKPOINT)" : "ĐÃ TÍNH LẠI TOÀN BỘ CHUỖI",
+        `<p>Hash cuối mới là <span class="mono">${prev.slice(0, 16)}...</span> (${match ? "khớp" : "khác"} với checkpoint ban đầu).</p>`,
+        match
+          ? "Chuỗi chưa bị sửa nên tính lại vẫn ra đúng checkpoint ban đầu."
+          : "Kẻ gian có thể tính lại cả chuỗi hash, nhưng không thể sửa checkpoint đã lưu độc lập."
+      );
+    });
+
+    document.getElementById("t3BtnCheckpoint").addEventListener("click", async () => {
+      const check = await verifyTab3Chain();
+      if (check.valid) {
+        showResult(
+          "t3Result",
+          "allow",
+          "ĐỐI CHIẾU CHECKPOINT: KHỚP",
+          `<p>Toàn bộ chuỗi hợp lệ và khớp với checkpoint: <span class="mono">${t3CheckpointHash.slice(0, 16)}...</span></p>`,
+          "Chuỗi nhật ký COD toàn vẹn, không có dấu hiệu bị sửa lén."
+        );
+      } else {
+        showResult(
+          "t3Result",
+          "deny",
+          "PHÁT HIỆN SỬA LÉN (KHÔNG KHỚP)",
+          `<p>${check.reason}<br>Checkpoint: <span class="mono">${t3CheckpointHash.slice(0, 16)}...</span></p>`,
+          "Kiểm tra lại từng mắt xích và đối chiếu với checkpoint giúp phát hiện ngay mọi hành vi sửa lén."
+        );
+      }
+    });
+
+    document.getElementById("t3BtnReset").addEventListener("click", initTab3Chain);
+
+    // TAB 4 LOGIC
+    async function initTab4() {
+      const orderId = document.getElementById("t4Order").value;
+      const now = Math.floor(Date.now() / 1000);
+      const exp = now + 300;
+      const order = ORDERS[orderId];
+      const sig = await hmacSha256Hex("secret-key-demo", `${order.uuid}|${exp}`);
+      t4State = { orderId, exp, simulatedNow: now, sig, tampered: false };
+      renderTab4Link();
+      hideResult("t4Result");
+    }
+
+    function renderTab4Link() {
+      const input = document.getElementById("t4LinkPreview");
+      const targetId = t4State.tampered ? (t4State.orderId === "10231" ? "10232" : "10231") : t4State.orderId;
+      const order = ORDERS[targetId];
+      if (mode === "before") {
+        input.value = `https://giaohang.example/tracuu?don=${order.id}`;
+      } else {
+        input.value = `https://giaohang.example/tracuu?token=${order.uuid}&exp=${t4State.exp}&sig=${t4State.sig.slice(0, 16)}...`;
+      }
+    }
+
+    document.getElementById("t4Order").addEventListener("change", initTab4);
+
+    document.getElementById("t4BtnTamper").addEventListener("click", () => {
+      t4State.tampered = true;
+      renderTab4Link();
+      hideResult("t4Result");
+    });
+
+    document.getElementById("t4BtnExpire").addEventListener("click", () => {
+      t4State.simulatedNow = t4State.exp + 60;
+      renderTab4Link();
+      hideResult("t4Result");
+    });
+
+    document.getElementById("t4BtnOpen").addEventListener("click", () => {
+      const targetId = t4State.tampered ? (t4State.orderId === "10231" ? "10232" : "10231") : t4State.orderId;
+      const order = ORDERS[targetId];
+
+      if (mode === "before") {
+        const html = `<ul class="data-list">
+          <li><strong>Mã đơn:</strong> ${order.id}</li>
+          <li><strong>Khách hàng:</strong> ${order.name}</li>
+          <li><strong>SĐT:</strong> ${order.phone}</li>
+          <li><strong>Địa chỉ:</strong> ${order.address}</li>
+          <li><strong>Trạng thái:</strong> ${order.statusText}</li>
+        </ul>`;
+        showResult(
+          "t4Result",
+          "allow",
+          "MỞ LINK THÀNH CÔNG (LỘ THÔNG TIN)",
+          html,
+          "Link không có chữ ký và không hết hạn nên chỉ cần đổi mã đơn là xem được toàn bộ thông tin người khác."
+        );
+        return;
+      }
+
+      if (t4State.tampered) {
+        showResult(
+          "t4Result",
+          "deny",
+          "TỪ CHỐI: CHỮ KÝ HMAC-SHA256 KHÔNG HỢP LỆ",
+          `<p>UUID trong link đã bị sửa nên không khớp với chữ ký <span class="mono">${t4State.sig.slice(0, 16)}...</span></p>`,
+          "Chữ ký HMAC-SHA256 phát hiện ngay mọi thay đổi trên tham số link."
+        );
+        return;
+      }
+
+      if (t4State.simulatedNow > t4State.exp) {
+        showResult(
+          "t4Result",
+          "deny",
+          "TỪ CHỐI: LINK ĐÃ HẾT HẠN",
+          `<p>Chữ ký hợp lệ nhưng thời gian hiện tại đã vượt quá hạn <span class="mono">exp=${t4State.exp}</span>.</p>`,
+          "Giới hạn thời gian sử dụng giúp link cũ không thể bị lạm dụng về sau."
+        );
+        return;
+      }
+
+      showResult(
+        "t4Result",
+        "allow",
+        "TRẠNG THÁI ĐƠN HÀNG (ẨN THÔNG TIN NHẠY CẢM)",
+        `<ul class="data-list">
+          <li><strong>Mã đơn:</strong> ${order.id}</li>
+          <li><strong>Trạng thái:</strong> ${order.statusText}</li>
+        </ul>`,
+        "Link dùng UUID + chữ ký HMAC-SHA256 hợp lệ và chỉ hiện trạng thái đơn, không lộ tên, SĐT hay địa chỉ."
+      );
+    });
+
+    document.getElementById("t4BtnReset").addEventListener("click", initTab4);
+
+    async function resetAll() {
+      resetTab1();
+      resetTab2();
+      await initTab3Chain();
+      await initTab4();
+    }
+
+    document.getElementById("btnResetAll").addEventListener("click", resetAll);
+
+    // Init
+    updateDescriptions();
+    resetAll();
+  </script>
+</body>
+</html>
