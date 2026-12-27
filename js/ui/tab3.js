@@ -20,7 +20,7 @@
   function describeFailure(failure) {
     return failure.code === hashChain.Failure.BLOCK_MISMATCH
       ? `Sai lệch tại bước "${failure.step}".`
-      : "Hash cuối không khớp với checkpoint độc lập trên SQLite.";
+      : "Mã băm cuối không khớp với mốc đối chiếu độc lập.";
   }
 
   const MSG = {
@@ -45,25 +45,25 @@
     pendingExists: ({ pending, proposer }) => ({
       type: "info",
       title: "ĐANG CÓ ĐỀ XUẤT CHỜ DUYỆT",
-      body: `<p>Đề xuất sửa COD thành <strong>${esc(formatVnd(pending))}</strong> (do ${esc(proposer || "Lan")} tạo) đang chờ duyệt. Hãy chọn người duyệt khác và bấm <strong>Duyệt đề xuất</strong>.</p>`,
+      body: `<p>Đề xuất sửa COD thành <strong>${esc(formatVnd(pending))}</strong> (do ${esc(proposer)} tạo) đang chờ duyệt. Hãy chọn người duyệt khác và bấm <strong>Duyệt đề xuất</strong>.</p>`,
       explain: "Cần phê duyệt hoặc đặt lại trước khi tạo đề xuất mới."
     }),
     proposeRejected: ({ failure }) => ({
       type: "deny",
       title: "TỪ CHỐI ĐỀ XUẤT: CHUỖI ĐÃ BỊ CAN THIỆP",
       body: `<p>${esc(describeFailure(failure))} Không thể ghi đề xuất mới khi chuỗi không toàn vẹn.</p>`,
-      explain: "Server kiểm tra toàn vẹn chuỗi trong SQLite trước khi ghi nhận bước mới."
+      explain: "Hệ thống kiểm tra toàn vẹn chuỗi trước khi ghi nhận bước mới."
     }),
     proposed: ({ from, to, proposer }) => ({
       type: "info",
       title: "ĐÃ GHI ĐỀ XUẤT — CHỜ NGƯỜI KHÁC DUYỆT",
-      body: `<p>${esc(proposer)} đã đề xuất sửa COD từ ${esc(formatVnd(from))} thành ${esc(formatVnd(to))} và ghi vào hash chain trên SQLite. Thay đổi chưa có hiệu lực.</p>`,
+      body: `<p>${esc(proposer)} đã đề xuất sửa COD từ ${esc(formatVnd(from))} thành ${esc(formatVnd(to))} và ghi vào chuỗi kiểm toán. Thay đổi chưa có hiệu lực.</p>`,
       explain: "Cơ chế phân tách nhiệm vụ (Separation of Duties) yêu cầu người duyệt khác với người đề xuất."
     }),
     noProposal: () => ({
       type: "deny",
       title: "CHƯA CÓ ĐỀ XUẤT",
-      body: "<p>Cần Lan đề xuất sửa COD trước khi thực hiện duyệt.</p>",
+      body: "<p>Cần tạo đề xuất sửa COD trước khi thực hiện duyệt.</p>",
       explain: "Quy trình bắt buộc phải có bước đề xuất hợp lệ trước khi phê duyệt."
     }),
     selfApprovalDenied: ({ proposer, approver }) => ({
@@ -84,10 +84,10 @@
       body: `<p>${esc(approver)} đã duyệt. Mã băm mới: ${mono(shortHash(hash))}</p>`,
       explain: "Thay đổi được xác nhận bởi hai người khác nhau và ghi nhận vào chuỗi kiểm toán SHA-256."
     }),
-    tampered: () => ({
+    tampered: (amount) => ({
       type: "deny",
       title: "ĐÃ SỬA LÉN BẢN GHI CŨ",
-      body: "<p>Nội dung dòng đầu bị sửa thành 100.000 đ nhưng mã băm cũ vẫn giữ nguyên.</p>",
+      body: `<p>Nội dung dòng đầu bị sửa thành <strong>${esc(formatVnd(amount))}</strong> nhưng mã băm cũ vẫn giữ nguyên.</p>`,
       explain: "Dữ liệu bị thay đổi làm mất khớp với mã băm đã lưu."
     }),
     rehashed: ({ lastHash, matchesCheckpoint }) => ({
@@ -102,7 +102,7 @@
       type: "allow",
       title: "ĐỐI CHIẾU CHECKPOINT: KHỚP",
       body: `<p>Toàn bộ chuỗi hợp lệ và khớp với checkpoint: ${mono(shortHash(checkpoint))}</p>`,
-      explain: "Chuỗi nhật ký COD trên SQLite toàn vẹn, không có dấu hiệu bị sửa lén."
+      explain: "Chuỗi nhật ký COD toàn vẹn, không có dấu hiệu bị sửa lén."
     }),
     checkpointFailed: ({ failure, checkpoint }) => ({
       type: "deny",
@@ -165,7 +165,7 @@
 
     function updateButtons() {
       const enabled = isAfter();
-      ["t3Approver", "t3BtnApprove", "t3BtnTamper", "t3BtnRehash", "t3BtnCheckpoint"].forEach((id) => {
+      ["t3Proposer", "t3Approver", "t3BtnApprove", "t3BtnTamper", "t3BtnRehash", "t3BtnCheckpoint"].forEach((id) => {
         byId(id).disabled = !enabled;
       });
     }
@@ -178,6 +178,7 @@
 
     async function reset() {
       byId("t3Amount").value = "350000";
+      byId("t3Proposer").value = "Lan";
       byId("t3Approver").value = "Minh";
       const res = await api.post("/api/cod/reset");
       if (res.ok) renderSnapshot(res.data);
@@ -189,7 +190,7 @@
       const res = await api.post("/api/cod/propose", {
         mode: app.getMode(),
         amountRaw: byId("t3Amount").value,
-        proposer: "Lan"
+        proposer: byId("t3Proposer").value
       });
       if (!res.data) return;
       if (res.data.status === "INVALID_AMOUNT") return showMessage(RESULT, MSG.invalidAmount());
@@ -218,11 +219,12 @@
     });
 
     async function tamper() {
-      const res = await api.post("/api/cod/tamper");
-      if (!res.ok) return;
+      const res = await api.post("/api/cod/tamper", { amountRaw: byId("t3Amount").value });
+      if (!res.data) return;
+      if (res.data.status === "INVALID_AMOUNT") return showMessage(RESULT, MSG.invalidAmount());
       byId("t3BtnTamper").disabled = true;
       renderSnapshot(res.data);
-      showMessage(RESULT, MSG.tampered());
+      showMessage(RESULT, MSG.tampered(res.data.tamperedAmount));
     }
 
     async function rehash() {

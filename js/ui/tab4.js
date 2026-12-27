@@ -1,8 +1,7 @@
 /**
  * @file tab4.js
  * Giao diện kịch bản 4: Link tra cứu đơn hàng.
- * Ký HMAC-SHA256, xác minh chữ ký và danh sách thu hồi đều chạy trên server (SQLite);
- * khóa bí mật HMAC không bao giờ gửi xuống trình duyệt.
+ * Cho phép cả bấm "Thử sửa link" (1 chạm) lẫn tự sửa trực tiếp token/exp.
  */
 (function (root) {
   "use strict";
@@ -35,8 +34,8 @@
     badSignature: ({ link }) => ({
       type: "deny",
       title: "TỪ CHỐI: CHỮ KÝ HMAC-SHA256 KHÔNG HỢP LỆ",
-      body: `<p>Server xác minh thất bại: UUID trong link đã bị sửa nên không khớp chữ ký ${mono(format.shortHash(link.sig))}.</p>`,
-      explain: "Khóa bí mật HMAC chỉ nằm trên server; mọi chỉnh sửa tham số trên client đều bị phát hiện."
+      body: `<p>Tham số <strong>token</strong> hoặc <strong>exp</strong> đã bị thay đổi nên không khớp chữ ký ${mono(format.shortHash(link.sig))}.</p>`,
+      explain: "Khóa bí mật chỉ nằm trên máy chủ; mọi chỉnh sửa tham số trên đường dẫn đều bị phát hiện."
     }),
     revoked: ({ link }) => ({
       type: "deny",
@@ -44,10 +43,10 @@
       body: `<p>Chữ ký ${mono(format.shortHash(link.sig))} hợp lệ nhưng đã nằm trong danh sách thu hồi.</p>`,
       explain: "Khi khách lỡ chia sẻ link ra ngoài, hệ thống thu hồi ngay trước khi link tự hết hạn."
     }),
-    expired: ({ link }) => ({
+    expired: ({ exp }) => ({
       type: "deny",
       title: "TỪ CHỐI: LINK ĐÃ HẾT HẠN",
-      body: `<p>Chữ ký hợp lệ nhưng thời gian hiện tại đã vượt quá hạn ${mono(`exp=${link.exp}`)}.</p>`,
+      body: `<p>Chữ ký hợp lệ nhưng thời gian hiện tại đã vượt quá hạn ${mono(`exp=${exp}`)}.</p>`,
       explain: "Giới hạn thời gian sử dụng giúp link cũ không thể bị lạm dụng về sau."
     }),
     statusOnly: ({ order }) => ({
@@ -57,12 +56,12 @@
         ["Mã đơn", order.id],
         ["Trạng thái", order.statusText]
       ]),
-      explain: "Server xác minh UUID + chữ ký HMAC-SHA256 hợp lệ và chỉ trả về trạng thái đơn, không lộ tên, SĐT hay địa chỉ."
+      explain: "Chữ ký HMAC-SHA256 hợp lệ và còn hạn; trang tra cứu chỉ hiện trạng thái đơn, không lộ tên, SĐT hay địa chỉ."
     }),
-    fastForwarded: ({ link }) => ({
+    fastForwarded: ({ exp }) => ({
       type: "info",
       title: "ĐÃ TUA THỜI GIAN QUÁ HẠN",
-      body: `<p>Thời gian giả lập đã vượt quá hạn ${mono(`exp=${link.exp}`)}. Hãy bấm <strong>Mở link tra cứu</strong> để kiểm tra.</p>`,
+      body: `<p>Thời gian giả lập đã vượt quá hạn ${mono(`exp=${exp}`)}. Hãy bấm <strong>Mở link tra cứu</strong> để kiểm tra.</p>`,
       explain: "Mô phỏng trường hợp người dùng mở lại link sau khi thời hạn sử dụng đã kết thúc."
     }),
     revokedNotice: ({ link }) => ({
@@ -76,50 +75,66 @@
   function create(app) {
     let state = null;
 
-    const targetOrder = () =>
-      ORDERS[state.tampered ? otherOrderId(state.orderId) : state.orderId];
+    const getPresentedUuid = () => byId("t4TokenInput").value.trim() || state.link.uuid;
+    const getPresentedExp = () => {
+      const raw = Number(byId("t4ExpInput").value);
+      return Number.isFinite(raw) ? raw : state.link.exp;
+    };
+    const isTokenChanged = () => getPresentedUuid() !== state.link.uuid;
+    const isExpChanged = () => getPresentedExp() !== state.link.exp;
+    const isExpired = () => Math.max(nowSeconds(), state.simulatedNow) > getPresentedExp();
 
-    const isExpired = () => Math.max(nowSeconds(), state.simulatedNow) > state.link.exp;
+    function syncInputsFromState() {
+      if (!state) return;
+      byId("t4TokenInput").value = state.link.uuid;
+      byId("t4ExpInput").value = String(state.link.exp);
+    }
 
     function renderParams() {
       const container = byId("t4ParamsView");
-      if (!state || app.getMode() === "before") {
+      const manualFields = byId("t4ManualFields");
+      const isAfter = app.getMode() === "after";
+      manualFields.hidden = !state || !isAfter;
+      if (!state || !isAfter) {
         container.hidden = true;
         container.innerHTML = "";
         return;
       }
 
-      const order = targetOrder();
+      const tokenChanged = isTokenChanged();
+      const expChanged = isExpChanged();
       const expired = isExpired();
       const revoked = Boolean(state.revoked);
+      const sigInvalid = tokenChanged || expChanged;
 
       container.hidden = false;
       container.innerHTML = [
-        `<div class="param-chip${state.tampered ? " changed" : ""}">
+        `<div class="param-chip${tokenChanged ? " changed" : ""}">
           <span class="param-key">token</span>
-          <span class="param-val mono">${esc(order.uuid)}</span>
-          <span class="param-note${state.tampered ? "" : " ok"}">${state.tampered ? "Đã sửa khác bản gốc" : "Khớp bản gốc"}</span>
+          <span class="param-val mono">${esc(getPresentedUuid())}</span>
+          <span class="param-note${tokenChanged ? "" : " ok"}">${tokenChanged ? "Đã sửa khác bản gốc" : "Khớp bản gốc"}</span>
         </div>`,
-        `<div class="param-chip${expired ? " changed" : ""}">
+        `<div class="param-chip${expChanged || expired ? " changed" : ""}">
           <span class="param-key">exp</span>
-          <span class="param-val mono">${esc(state.link.exp)}</span>
-          <span class="param-note${expired ? "" : " ok"}">${expired ? "Đã quá hạn" : "Còn hạn"}</span>
+          <span class="param-val mono">${esc(getPresentedExp())}</span>
+          <span class="param-note${expChanged || expired ? "" : " ok"}">${expChanged ? "Đã sửa khác bản gốc" : expired ? "Đã quá hạn" : "Còn hạn"}</span>
         </div>`,
-        `<div class="param-chip${revoked || state.tampered ? " changed" : ""}">
+        `<div class="param-chip${revoked || sigInvalid ? " changed" : ""}">
           <span class="param-key">sig</span>
           <span class="param-val mono">${esc(format.shortHash(state.link.sig))}</span>
-          <span class="param-note${revoked || state.tampered ? "" : " ok"}">${revoked ? "Đã thu hồi" : state.tampered ? "Không khớp token" : "Hợp lệ"}</span>
+          <span class="param-note${revoked || sigInvalid ? "" : " ok"}">${revoked ? "Đã thu hồi" : sigInvalid ? "Không khớp tham số" : "Hợp lệ"}</span>
         </div>`
       ].join("");
     }
 
     function renderLink() {
       if (!state) return;
-      const order = targetOrder();
-      byId("t4LinkPreview").value = app.getMode() === "before"
-        ? `https://${config.TRUSTED_DOMAIN}/tracuu?don=${order.id}`
-        : `https://${config.TRUSTED_DOMAIN}/tracuu?token=${order.uuid}&exp=${state.link.exp}&sig=${format.shortHash(state.link.sig)}`;
-      byId("t4BtnRevoke").disabled = app.getMode() === "before" || Boolean(state.revoked);
+      const isAfter = app.getMode() === "after";
+      const previewOrderId = state.tampered ? otherOrderId(state.orderId) : state.orderId;
+      byId("t4LinkPreview").value = isAfter
+        ? `https://${config.TRUSTED_DOMAIN}/tracuu?token=${getPresentedUuid()}&exp=${getPresentedExp()}&sig=${format.shortHash(state.link.sig)}`
+        : `https://${config.TRUSTED_DOMAIN}/tracuu?don=${previewOrderId}`;
+      byId("t4BtnRevoke").disabled = !isAfter || Boolean(state.revoked);
       renderParams();
     }
 
@@ -134,6 +149,7 @@
         simulatedNow: nowSeconds(),
         tampered: false
       };
+      syncInputsFromState();
       renderLink();
     }
 
@@ -149,6 +165,7 @@
         simulatedNow: nowSeconds(),
         tampered: false
       };
+      syncInputsFromState();
       renderLink();
       hideResult(RESULT);
     }
@@ -156,6 +173,7 @@
     function tamper() {
       if (!state) return;
       state.tampered = true;
+      byId("t4TokenInput").value = ORDERS[otherOrderId(state.orderId)].uuid;
       renderLink();
       hideResult(RESULT);
     }
@@ -171,20 +189,22 @@
 
     function fastForward() {
       if (!state) return;
-      state.simulatedNow = state.link.exp + config.EXPIRE_FAST_FORWARD_SECONDS;
+      const currentExp = getPresentedExp();
+      state.simulatedNow = currentExp + config.EXPIRE_FAST_FORWARD_SECONDS;
       renderLink();
-      showMessage(RESULT, MSG.fastForwarded(state));
+      showMessage(RESULT, MSG.fastForwarded({ exp: currentExp }));
     }
 
     async function open() {
       if (!state) return;
-      const order = targetOrder();
+      const presentedUuid = getPresentedUuid();
+      const presentedExp = getPresentedExp();
       const res = await api.post("/api/links/verify", {
         mode: app.getMode(),
         orderId: state.orderId,
         tampered: state.tampered,
-        presentedUuid: order.uuid,
-        exp: state.link.exp,
+        presentedUuid,
+        exp: presentedExp,
         sig: state.link.sig,
         simulatedNow: state.simulatedNow
       });
@@ -194,13 +214,24 @@
       const { verdict } = res.data;
       if (verdict.code === signedLink.Result.BAD_SIGNATURE) return showMessage(RESULT, MSG.badSignature({ link: state.link }));
       if (verdict.code === signedLink.Result.REVOKED) return showMessage(RESULT, MSG.revoked({ link: state.link }));
-      if (verdict.code === signedLink.Result.EXPIRED) return showMessage(RESULT, MSG.expired({ link: state.link }));
+      if (verdict.code === signedLink.Result.EXPIRED) return showMessage(RESULT, MSG.expired({ exp: presentedExp }));
       showMessage(RESULT, MSG.statusOnly({ order: res.data.order }));
     }
 
     return {
       bind() {
         byId("t4Order").addEventListener("change", () => load());
+        byId("t4TokenInput").addEventListener("input", () => {
+          if (state) {
+            state.tampered = getPresentedUuid() !== state.link.uuid;
+            renderLink();
+          }
+          hideResult(RESULT);
+        });
+        byId("t4ExpInput").addEventListener("input", () => {
+          renderLink();
+          hideResult(RESULT);
+        });
         byId("t4BtnTamper").addEventListener("click", tamper);
         byId("t4BtnRevoke").addEventListener("click", revokeLink);
         byId("t4BtnExpire").addEventListener("click", fastForward);

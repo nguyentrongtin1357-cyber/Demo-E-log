@@ -130,8 +130,12 @@
     }
 
     /** Mô phỏng kẻ gian sửa lén nội dung khối đầu tiên, giữ nguyên hash cũ. */
-    tamperFirstBlock() {
-      this._chain[0].content = TAMPERED_FIRST_CONTENT;
+    tamperFirstBlock(newAmount) {
+      const amount = Number.isInteger(newAmount) && newAmount > 0 ? newAmount : null;
+      this._chain[0].content = amount !== null
+        ? `COD ban đầu: ${formatVnd(amount)} (BỊ SỬA LÉN)`
+        : TAMPERED_FIRST_CONTENT;
+      return this._chain[0].content;
     }
 
     /**

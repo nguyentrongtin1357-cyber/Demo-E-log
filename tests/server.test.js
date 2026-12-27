@@ -148,7 +148,13 @@ test("Tab 3 API: chặn tự duyệt, phát hiện sửa lén và lệch checkpo
     assert.equal(approved.data.outcome.status, "APPROVED");
     assert.equal(approved.data.currentCod, 350000);
 
-    await jsonReq(baseUrl, "POST", "/api/cod/tamper");
+    const badTamper = await jsonReq(baseUrl, "POST", "/api/cod/tamper", { amountRaw: "" });
+    assert.equal(badTamper.status, 400);
+    assert.equal(badTamper.data.status, "INVALID_AMOUNT");
+
+    const tampered = await jsonReq(baseUrl, "POST", "/api/cod/tamper", { amountRaw: "300000" });
+    assert.equal(tampered.data.tamperedAmount, 300000);
+    assert.ok(tampered.data.chain[0].content.includes("300.000 đ"));
     const rehashed = await jsonReq(baseUrl, "POST", "/api/cod/rehash");
     assert.equal(rehashed.data.outcome.matchesCheckpoint, false);
     assert.equal(rehashed.data.integrity.valid, false);

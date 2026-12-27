@@ -28,6 +28,6 @@
         after: "Sau khi bảo vệ: link có chữ ký HMAC-SHA256, hỗ trợ thu hồi và có thời hạn; trang tra cứu chỉ hiện trạng thái đơn."
       })
     }),
-    proposeButton: Object.freeze({ before: "Sửa COD", after: "Lan đề xuất sửa COD" })
+    proposeButton: Object.freeze({ before: "Sửa COD", after: "Đề xuất sửa COD" })
   });
 })(typeof globalThis !== "undefined" ? globalThis : window);

@@ -262,7 +262,7 @@
         </div>
 
         <div class="card">
-          <div class="form-grid form-grid-3">
+          <div class="form-grid">
             <div class="field">
               <label for="t3Amount">Số tiền COD mới (đ)</label>
               <input type="number" id="t3Amount" value="350000" min="0" step="1000">
@@ -272,15 +272,22 @@
               <input type="text" id="t3InitialCod" value="500.000 đ" disabled>
             </div>
             <div class="field">
+              <label for="t3Proposer">Người đề xuất</label>
+              <select id="t3Proposer">
+                <option value="Lan">Lan</option>
+                <option value="Minh">Minh</option>
+              </select>
+            </div>
+            <div class="field">
               <label for="t3Approver">Người duyệt đề xuất</label>
               <select id="t3Approver">
-                <option value="Minh">Minh (duyệt chéo)</option>
-                <option value="Lan">Lan (tự duyệt)</option>
+                <option value="Minh">Minh</option>
+                <option value="Lan">Lan</option>
               </select>
             </div>
           </div>
           <div class="actions">
-            <button type="button" id="t3BtnPropose" class="btn">Lan đề xuất sửa COD</button>
+            <button type="button" id="t3BtnPropose" class="btn">Đề xuất sửa COD</button>
             <button type="button" id="t3BtnApprove" class="btn btn-secondary">Duyệt đề xuất</button>
             <button type="button" id="t3BtnTamper" class="btn btn-secondary">Sửa lén bản ghi cũ</button>
             <button type="button" id="t3BtnRehash" class="btn btn-secondary">Tính lại cả chuỗi</button>
@@ -332,6 +339,16 @@
             <div class="field">
               <label for="t4LinkPreview">Đường dẫn tra cứu</label>
               <textarea id="t4LinkPreview" class="mono" readonly rows="3"></textarea>
+            </div>
+          </div>
+          <div class="form-grid" id="t4ManualFields" hidden>
+            <div class="field">
+              <label for="t4TokenInput">Token (UUID — sửa trực tiếp để thử giả mạo)</label>
+              <input type="text" id="t4TokenInput" class="mono">
+            </div>
+            <div class="field">
+              <label for="t4ExpInput">Hạn sử dụng exp (Unix giây — sửa để thử kéo dài)</label>
+              <input type="number" id="t4ExpInput" class="mono" step="60">
             </div>
           </div>
           <div class="actions">

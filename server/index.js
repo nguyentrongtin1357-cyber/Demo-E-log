@@ -624,16 +624,24 @@ function createAppServer(overrides = {}) {
 
       if (pathname === "/api/cod/tamper" && method === "POST") {
         await ensureCodInitialized();
+        const body = await readJsonBody(req);
+        const parsed = CodLedger.parseAmount(body.amountRaw);
+        const snap = loadCodSnapshot();
+        if (parsed === null) {
+          return sendJson(res, 400, { status: "INVALID_AMOUNT", ...snap });
+        }
+        const { formatVnd } = require("../js/core/format");
+        const tamperedContent = `COD ban đầu: ${formatVnd(parsed)} (BỊ SỬA LÉN)`;
         const first = db.prepare("SELECT seq FROM cod_blocks ORDER BY seq ASC LIMIT 1").get();
         if (first) {
           db.prepare("UPDATE cod_blocks SET content = ? WHERE seq = ?").run(
-            codLedgerTamperedText(),
+            tamperedContent,
             first.seq
           );
         }
         const updated = loadCodSnapshot();
         const integrity = await hashChain.verifyChain(updated.chain, updated.checkpoint);
-        sendJson(res, 200, { ...updated, integrity });
+        sendJson(res, 200, { tamperedAmount: parsed, ...updated, integrity });
         return;
       }
 
