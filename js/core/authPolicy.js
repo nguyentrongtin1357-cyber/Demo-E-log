@@ -36,7 +36,8 @@
     NOT_LOGGED_IN: "NOT_LOGGED_IN",
     IMMEDIATE_CHANGE: "IMMEDIATE_CHANGE",
     LOCKED_NEW_DEVICE: "LOCKED_NEW_DEVICE",
-    QUEUED_FOR_REVIEW: "QUEUED_FOR_REVIEW"
+    QUEUED_FOR_REVIEW: "QUEUED_FOR_REVIEW",
+    CANCELLED_BY_OWNER: "CANCELLED_BY_OWNER"
   });
 
   const NO_SESSION = Object.freeze({
@@ -115,9 +116,18 @@
     return { decision: Decision.INFO, code: Payout.QUEUED_FOR_REVIEW, holdHours: config.PAYOUT_HOLD_HOURS };
   }
 
+  /** Chủ tài khoản báo "Không phải tôi": hủy yêu cầu đổi tài khoản và thu hồi phiên. */
+  function revokeAndCancelPayout() {
+    return {
+      decision: Decision.ALLOW,
+      code: Payout.CANCELLED_BY_OWNER,
+      session: { ...NO_SESSION }
+    };
+  }
+
   const api = {
     Method, Decision, Login, Payout, NO_SESSION,
-    legacyLogin, protectedLogin, decidePayoutChange
+    legacyLogin, protectedLogin, decidePayoutChange, revokeAndCancelPayout
   };
   core.authPolicy = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

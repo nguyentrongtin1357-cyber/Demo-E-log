@@ -16,6 +16,7 @@
   const Result = Object.freeze({
     OK: "OK",
     BAD_SIGNATURE: "BAD_SIGNATURE",
+    REVOKED: "REVOKED",
     EXPIRED: "EXPIRED"
   });
 
@@ -38,13 +39,23 @@
   }
 
   /**
-   * Kiểm tra link: chữ ký trước, thời hạn sau.
+   * Kiểm tra link: chữ ký trước -> danh sách thu hồi -> thời hạn.
+   * @param {object} link
+   * @param {number} nowSeconds
+   * @param {string} secret
+   * @param {Set<string>|string[]} [revokedSigs]  danh sách chữ ký link đã bị thu hồi
    * @returns {Promise<{valid: boolean, code: string}>}
    */
-  async function verify(link, nowSeconds, secret) {
+  async function verify(link, nowSeconds, secret, revokedSigs) {
     const expected = await sign(link, secret);
     if (!timingSafeEqualHex(expected, link.sig)) {
       return { valid: false, code: Result.BAD_SIGNATURE };
+    }
+    const isRevoked = revokedSigs instanceof Set
+      ? revokedSigs.has(link.sig)
+      : Array.isArray(revokedSigs) && revokedSigs.includes(link.sig);
+    if (isRevoked) {
+      return { valid: false, code: Result.REVOKED };
     }
     if (nowSeconds > link.exp) {
       return { valid: false, code: Result.EXPIRED };

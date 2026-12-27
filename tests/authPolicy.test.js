@@ -49,3 +49,9 @@ test("đổi tài khoản nhận tiền: phiên TOTP thiết bị mới bị kh�
   assert.equal(queued.code, "QUEUED_FOR_REVIEW");
   assert.equal(queued.holdHours, 24);
 });
+
+test("chủ tài khoản hủy yêu cầu đổi tài khoản nhận tiền và thu hồi phiên", () => {
+  const r = auth.revokeAndCancelPayout();
+  assert.equal(r.code, "CANCELLED_BY_OWNER");
+  assert.equal(r.session.loggedIn, false);
+});

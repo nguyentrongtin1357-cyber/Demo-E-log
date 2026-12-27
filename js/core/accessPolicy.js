@@ -26,8 +26,19 @@
     WRONG_STATUS: "WRONG_STATUS",
     INVALID_LOCATION: "INVALID_LOCATION",
     TOO_FAR: "TOO_FAR",
+    RATE_LIMITED: "RATE_LIMITED",
     NO_CHECK: "NO_CHECK"
   });
+
+  /** Cập nhật số lần truy vấn bị từ chối liên tiếp (allow/partial sẽ đặt lại về 0). */
+  function nextDenialCount(currentCount, decision) {
+    return decision === Decision.DENY ? currentCount + 1 : 0;
+  }
+
+  /** Kiểm tra đã vượt ngưỡng chống dò mã hàng loạt hay chưa. */
+  function isRateLimited(consecutiveDenials, maxAttempts = config.MAX_DENIED_ATTEMPTS) {
+    return consecutiveDenials >= maxAttempts;
+  }
 
   /**
    * Chuyển chuỗi người dùng nhập thành khoảng cách hợp lệ (m).
@@ -81,7 +92,11 @@
     };
   }
 
-  const api = { Decision, Reason, parseDistance, decideAddressAccess, decideLegacyAccess };
+  const api = {
+    Decision, Reason, parseDistance,
+    nextDenialCount, isRateLimited,
+    decideAddressAccess, decideLegacyAccess
+  };
   core.accessPolicy = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : window);

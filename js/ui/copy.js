@@ -21,11 +21,11 @@
       }),
       tab3: Object.freeze({
         before: "Trước khi bảo vệ: một người có thể tự sửa COD mà không cần duyệt chéo hay chuỗi băm kiểm toán.",
-        after: "Sau khi bảo vệ: cần Lan đề xuất và Minh duyệt, mỗi bước nối vào hash chain SHA-256 và đối chiếu với checkpoint."
+        after: "Sau khi bảo vệ: tách người đề xuất (Lan) và người duyệt (chặn tự duyệt), mỗi bước nối vào hash chain SHA-256 và đối chiếu với checkpoint độc lập."
       }),
       tab4: Object.freeze({
         before: "Trước khi bảo vệ: link tra cứu chỉ chứa mã đơn, sửa mã đơn là xem được đơn của người khác.",
-        after: "Sau khi bảo vệ: link có chữ ký HMAC-SHA256 và thời hạn; trang tra cứu chỉ hiện trạng thái đơn."
+        after: "Sau khi bảo vệ: link có chữ ký HMAC-SHA256, hỗ trợ thu hồi và có thời hạn; trang tra cứu chỉ hiện trạng thái đơn."
       })
     }),
     proposeButton: Object.freeze({ before: "Sửa COD", after: "Lan đề xuất sửa COD" })

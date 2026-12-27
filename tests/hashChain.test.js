@@ -78,3 +78,13 @@ test("sửa thẳng (hệ thống cũ) đổi COD ngay, không có hash", async 
   assert.equal(ledger.currentCod, 100000);
   assert.equal(ledger.chain[1].hash, "");
 });
+
+test("từ chối tự duyệt đề xuất của chính mình (Separation of Duties)", async () => {
+  const ledger = await CodLedger.create({ initialCod: 500000, timeLabel: T });
+  await ledger.propose(350000, T, "Lan");
+  const selfApprove = await ledger.approve(T, "Lan");
+  assert.equal(selfApprove.status, Status.SELF_APPROVAL_DENIED);
+  assert.equal(ledger.currentCod, 500000);
+  assert.equal((await ledger.approve(T, "Minh")).status, Status.APPROVED);
+  assert.equal(ledger.currentCod, 350000);
+});

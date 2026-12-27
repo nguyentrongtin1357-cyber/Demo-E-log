@@ -1,8 +1,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { signedLink, data, config } = require("./helpers");
+const { signedLink, data } = require("./helpers");
 
-const SECRET = config.DEMO_HMAC_SECRET;
+const SECRET = "test-only-hmac-key";
 const NOW = 1_700_000_000;
 const uuidA = data.ORDERS["10231"].uuid;
 const uuidB = data.ORDERS["10232"].uuid;
@@ -34,4 +34,13 @@ test("chữ ký đúng nhưng quá hạn thì bị từ chối", async () => {
 test("ký bằng khóa khác bị từ chối", async () => {
   const link = await signedLink.issue(uuidA, NOW, 3600, "khoa-gia-mao");
   assert.equal((await signedLink.verify(link, NOW, SECRET)).code, "BAD_SIGNATURE");
+});
+
+test("link bị thu hồi dù chữ ký đúng và còn hạn vẫn bị từ chối", async () => {
+  const link = await signedLink.issue(uuidA, NOW, 3600, SECRET);
+  const rSet = await signedLink.verify(link, NOW + 10, SECRET, new Set([link.sig]));
+  assert.equal(rSet.valid, false);
+  assert.equal(rSet.code, "REVOKED");
+  const rArr = await signedLink.verify(link, NOW + 10, SECRET, [link.sig]);
+  assert.equal(rArr.code, "REVOKED");
 });

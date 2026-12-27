@@ -47,3 +47,12 @@ test("hệ thống cũ lộ toàn bộ thông tin kể cả SĐT thật", () => 
   const r = accessPolicy.decideLegacyAccess();
   assert.ok(r.visibleFields.includes("phone"));
 });
+
+test("rate limit: đếm số lần từ chối liên tiếp và đặt lại khi truy vấn hợp lệ", () => {
+  assert.equal(accessPolicy.nextDenialCount(0, "deny"), 1);
+  assert.equal(accessPolicy.nextDenialCount(1, "deny"), 2);
+  assert.equal(accessPolicy.nextDenialCount(2, "allow"), 0);
+  assert.equal(accessPolicy.nextDenialCount(2, "partial"), 0);
+  assert.equal(accessPolicy.isRateLimited(2, 3), false);
+  assert.equal(accessPolicy.isRateLimited(3, 3), true);
+});

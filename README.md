@@ -8,9 +8,9 @@
 
 ## Tổng quan
 
-Ứng dụng web mô phỏng trực quan các rủi ro bảo mật phổ biến trong quy trình giao nhận điện tử (E-Logistics) và cho phép so sánh trực tiếp giữa hai chế độ **Trước khi bảo vệ** và **Sau khi bảo vệ**.
+Ứng dụng web mô phỏng các rủi ro bảo mật phổ biến trong quy trình giao nhận điện tử (E-Logistics) và cho phép so sánh trực tiếp giữa hai chế độ **Trước khi bảo vệ** và **Sau khi bảo vệ**.
 
-> **Lưu ý:** Toàn bộ dữ liệu là dữ liệu giả phục vụ trình bày, chạy hoàn toàn offline trong trình duyệt và không kết nối hệ thống thật. Khóa HMAC trong `js/config.js` chỉ dùng để minh họa.
+Toàn bộ logic kiểm tra ABAC, xác thực (RFC 6238 TOTP & WebAuthn challenge API), chuỗi băm kiểm toán SHA-256 + checkpoint độc lập và ký/xác minh HMAC-SHA256 đều thực thi **phía máy chủ** (`server/index.js`) và lưu trạng thái bền vững bằng **SQLite** (`node:sqlite`). Khóa bí mật HMAC chỉ tồn tại trên server (biến môi trường `HMAC_SECRET` hoặc khóa CSPRNG sinh tự động tại `data/.hmac-key` đã gitignore).
 
 ## Vấn đề giải quyết
 
@@ -26,10 +26,10 @@ Trong quy trình giao nhận, hệ thống thường đối mặt với bốn r�
 
 | # | Kịch bản | Trước khi bảo vệ | Sau khi bảo vệ | Cơ chế chính |
 |---|---|---|---|---|
-| 1 | Lộ địa chỉ & SĐT | Biết mã đơn là xem được toàn bộ thông tin, gồm SĐT thật | Kiểm tra đúng shipper, trạng thái `Đang giao`, khoảng cách ≤ 500 m; thay SĐT thật bằng số trung gian | ABAC (`js/core/accessPolicy.js`) |
-| 2 | Mất tài khoản (phishing) | Đăng nhập bằng mật khẩu + OTP trên trang giả, đổi tài khoản nhận tiền ngay | Passkey gắn theo tên miền thật; phiên TOTP trên thiết bị mới bị hạn chế; đổi tài khoản nhận tiền chờ 24 giờ | Origin binding & step-up (`js/core/authPolicy.js`) |
-| 3 | Sửa tiền thu hộ (COD) | Một người sửa trực tiếp, không duyệt, không có dấu vết | Quy trình hai người (đề xuất – duyệt), ghi chuỗi băm SHA-256 và đối chiếu checkpoint độc lập | Hash chain & dual control (`js/core/hashChain.js`, `js/core/codLedger.js`) |
-| 4 | Link tra cứu đơn | Link chứa mã đơn tuần tự | Dùng UUID + chữ ký HMAC-SHA256 kèm thời hạn (TTL), từ chối khi sai chữ ký hoặc hết hạn | HMAC-SHA256 & timing-safe compare (`js/core/signedLink.js`) |
+| 1 | Lộ địa chỉ & SĐT | Biết mã đơn là xem được toàn bộ thông tin, gồm SĐT thật | Kiểm tra đúng shipper, trạng thái `Đang giao`, khoảng cách ≤ 500 m; thay SĐT thật bằng số trung gian; ghi **Access Log** và tạm khóa sau 3 lần sai quyền liên tiếp | ABAC & rate limit (`js/core/accessPolicy.js`) |
+| 2 | Mất tài khoản (phishing) | Đăng nhập bằng mật khẩu + OTP trên trang giả, đổi tài khoản nhận tiền ngay | Passkey gắn theo tên miền thật; phiên TOTP trên thiết bị mới bị hạn chế; đổi tài khoản nhận tiền chờ 24 giờ kèm cảnh báo **Hủy yêu cầu & thu hồi phiên** | Origin binding, step-up & session revoke (`js/core/authPolicy.js`) |
+| 3 | Sửa tiền thu hộ (COD) | Một người sửa trực tiếp, không duyệt, không có dấu vết | Phân tách nhiệm vụ (**chặn tự duyệt**), ghi chuỗi băm SHA-256 và hiển thị **Checkpoint độc lập** để đối chiếu | Hash chain & SoD (`js/core/hashChain.js`, `js/core/codLedger.js`) |
+| 4 | Link tra cứu đơn | Link chứa mã đơn tuần tự | Dùng UUID + chữ ký HMAC-SHA256, hỗ trợ **thu hồi link**, có thời hạn (TTL) và đánh dấu tham số bị sửa/hết hạn/thu hồi | HMAC-SHA256, revocation & timing-safe compare (`js/core/signedLink.js`) |
 
 ## Công nghệ sử dụng
 
@@ -37,9 +37,11 @@ Trong quy trình giao nhận, hệ thống thường đối mặt với bốn r�
 |---|---|
 | HTML5 | Xây dựng khung giao diện 4 tab, hỗ trợ thuộc tính ARIA cơ bản (`role`, `aria-selected`, `aria-live`) |
 | CSS3 | Định kiểu giao diện và quản lý màu sắc qua biến CSS |
-| JavaScript (Vanilla) | Toàn bộ logic nghiệp vụ và tương tác DOM qua không gian tên `window.ELog` (không dùng ES module để mở trực tiếp bằng `file://`) |
-| Web Crypto API | Tính `SHA-256`, `HMAC-SHA256` trên trình duyệt và qua `node:crypto.webcrypto` khi chạy kiểm thử trên Node.js |
-| Node.js (`node --test`) | Chạy bộ kiểm thử đơn vị cho các module thuật toán trong `js/core/` |
+| JavaScript (Vanilla) | Tương tác giao diện qua `window.ELog` và gọi REST API (`js/ui/api.js`); tái sử dụng các module thuần `js/core/` trực tiếp trên server |
+| Node.js (`node:http`, `node:crypto`) | Máy chủ HTTP & REST API, quản lý cookie phiên `HttpOnly`, RFC 6238 TOTP và sinh challenge WebAuthn |
+| SQLite (`node:sqlite`) | Lưu bền vững Access Log, rate limit, phiên đăng nhập, yêu cầu đổi payout, chuỗi băm COD, checkpoint độc lập và danh sách link thu hồi |
+| Web Crypto API | Tính `SHA-256`, `HMAC-SHA256` dùng chung giữa môi trường kiểm thử và server qua `node:crypto.webcrypto` |
+| Node.js (`node --test`) | Chạy bộ kiểm thử đơn vị và kiểm thử tích hợp API |
 
 ## Kiến trúc hệ thống
 
@@ -65,36 +67,44 @@ flowchart LR
 ```text
 Demo-E-log/
 ├── .editorconfig
-├── .gitignore
+├── .gitignore                 # Loại trừ .env, data/, *.db, .hmac-key
 ├── index.html                 # Khung giao diện chính (4 tab)
-├── package.json               # Cấu hình script kiểm thử (npm test)
+├── package.json               # Script start & test
 ├── README.md                  # Tài liệu dự án
 ├── css/
 │   └── styles.css             # Giao diện và biến CSS
+├── server/                    # Backend Node.js + SQLite (không gửi xuống client)
+│   ├── .env.example           # Mẫu cấu hình biến môi trường
+│   ├── db.js                  # Schema & kết nối SQLite (node:sqlite)
+│   ├── env.js                 # Nạp .env và quản lý khóa HMAC phía server
+│   ├── index.js               # HTTP server & REST API (/api/*)
+│   └── totp.js                # Triển khai TOTP chuẩn RFC 6238
 ├── js/
-│   ├── config.js              # Hằng số cấu hình dùng chung
-│   ├── main.js                # Điểm vào ứng dụng, điều phối chế độ & tab
+│   ├── config.js              # Hằng số cấu hình không nhạy cảm
+│   ├── main.js                # Kiểm tra health API, điều phối chế độ & tab
 │   ├── data/
 │   │   └── orders.js          # Dữ liệu đơn hàng giả (10231, 10232)
-│   ├── core/                  # Thuật toán thuần, không phụ thuộc DOM
-│   │   ├── accessPolicy.js    # Kịch bản 1: phân quyền ABAC
+│   ├── core/                  # Thuật toán thuần (tái sử dụng trên server & test)
+│   │   ├── accessPolicy.js    # Kịch bản 1: phân quyền ABAC & rate limit
 │   │   ├── authPolicy.js      # Kịch bản 2: chính sách đăng nhập & đổi payout
-│   │   ├── codLedger.js       # Kịch bản 3: sổ cái COD duyệt hai người
+│   │   ├── codLedger.js       # Kịch bản 3: sổ cái COD & SoD
 │   │   ├── crypto.js          # SHA-256, HMAC-SHA256, so sánh hằng thời gian
 │   │   ├── format.js          # Định dạng tiền VND, rút gọn chuỗi hash
 │   │   ├── hashChain.js       # Dựng, kiểm tra và tính lại chuỗi băm
-│   │   └── signedLink.js      # Phát hành và xác thực link ký số
-│   └── ui/                    # Tầng giao diện
+│   │   └── signedLink.js      # Phát hành, thu hồi và xác thực link ký số
+│   └── ui/                    # Tầng giao diện gọi REST API
+│       ├── api.js             # Wrapper fetch gửi cookie HttpOnly
 │       ├── copy.js            # Nội dung mô tả theo chế độ Trước/Sau
 │       ├── dom.js             # Tiện ích DOM và thoát HTML
 │       └── tab1.js..tab4.js   # Xử lý tương tác cho từng kịch bản
-└── tests/                     # Kiểm thử đơn vị bằng node:test
+└── tests/                     # Kiểm thử đơn vị & tích hợp API (node:test)
     ├── accessPolicy.test.js
     ├── authPolicy.test.js
     ├── crypto.test.js
     ├── format.test.js
     ├── hashChain.test.js
     ├── helpers.js
+    ├── server.test.js         # Kiểm thử API backend + SQLite + TOTP
     └── signedLink.test.js
 ```
 
@@ -107,12 +117,17 @@ Demo-E-log/
 
 Dự án không sử dụng dependency ngoài, không cần chạy `npm install`.
 
-### Mở giao diện mô phỏng
+### Khởi chạy ứng dụng (Backend + Giao diện)
 
-1. Mở trực tiếp tệp `index.html` bằng trình duyệt web.
-2. Chọn chế độ **Trước khi bảo vệ** hoặc **Sau khi bảo vệ** ở thanh trên cùng.
-3. Chuyển qua 4 tab kịch bản và tương tác với các nút thao tác để quan sát kết quả.
-4. Nhấn **Làm lại** để đưa từng kịch bản hoặc toàn bộ ứng dụng về trạng thái ban đầu.
+1. *(Tùy chọn)* Sao chép `server/.env.example` thành `.env` ở thư mục gốc và khai báo `HMAC_SECRET`, `PORT`, `DB_PATH`, `RP_ID`. Nếu không tạo `.env`, server tự sinh khóa CSPRNG và lưu cục bộ tại `data/.hmac-key` (đã có trong `.gitignore`).
+2. Khởi động máy chủ:
+
+```powershell
+node server/index.js
+```
+*(hoặc `npm start` trên CMD / Git Bash)*
+
+3. Mở trình duyệt tại `http://localhost:3000`. Trạng thái kết nối backend hiển thị ở thanh trên cùng (`Server SQLite OK`).
 
 ### Chạy kiểm thử
 
@@ -136,14 +151,24 @@ Các hằng số được tập trung tại `js/config.js` (`ELog.config`):
 |---|---|---|
 | `ACCESS_RADIUS_M` | `500` | Bán kính (m) cho phép shipper xem địa chỉ chi tiết |
 | `DELIVERING_STATUS` | `"Đang giao"` | Trạng thái đơn duy nhất cho phép mở địa chỉ |
+| `MAX_DENIED_ATTEMPTS` | `3` | Số lần truy vấn bị từ chối liên tiếp trước khi tạm khóa (Tab 1) |
 | `TRUSTED_DOMAIN` | `"giaohang.example"` | Tên miền hợp lệ trong kịch bản phishing |
 | `PHISHING_DOMAIN` | `"giaohang-xacnhan.example"` | Tên miền giả mạo trong kịch bản phishing |
 | `PAYOUT_HOLD_HOURS` | `24` | Thời gian chờ (giờ) trước khi đổi tài khoản nhận tiền có hiệu lực |
 | `INITIAL_COD` | `500000` | Số tiền COD ban đầu (VNĐ) của đơn demo |
+| `COD_ACTORS` | `["Lan", "Minh"]` | Danh sách nhân sự dùng để kiểm tra phân tách nhiệm vụ (Tab 3) |
 | `LINK_TTL_SECONDS` | `3600` | Thời hạn hiệu lực của link tra cứu (giây) |
 | `EXPIRE_FAST_FORWARD_SECONDS` | `60` | Độ tua nhanh (giây) sau mốc hết hạn khi mô phỏng |
-| `DEMO_HMAC_SECRET` | `"secret-key-demo"` | Khóa HMAC giả chỉ dùng minh họa trên trình duyệt |
 | `HASH_PREVIEW_LENGTH` | `16` | Số ký tự đầu hiển thị khi rút gọn mã SHA-256 |
+
+Biến môi trường phía server (mẫu tại `server/.env.example`):
+
+| Biến | Mặc định | Ý nghĩa |
+|---|---|---|
+| `PORT` | `3000` | Cổng HTTP của máy chủ |
+| `HMAC_SECRET` | tự sinh CSPRNG | Khóa bí mật HMAC-SHA256 (chỉ tồn tại trên server) |
+| `DB_PATH` | `data/elog.db` | Đường dẫn tệp cơ sở dữ liệu SQLite |
+| `RP_ID` | `localhost` | Tên miền Relying Party cho WebAuthn challenge |
 
 ## Ví dụ đầu vào / đầu ra
 
@@ -167,13 +192,13 @@ Các ví dụ dưới đây phản ánh kết quả trả về từ các hàm th
 Bộ kiểm thử nằm trong `tests/` và bao phủ 6 nhóm chức năng: `accessPolicy`, `authPolicy`, `crypto` (đối chiếu vector chuẩn SHA-256 của `'abc'` và HMAC-SHA256 RFC 4231 test case 2), `format`, `hashChain`/`codLedger` và `signedLink`.
 
 Kết quả chạy thực tế lệnh `node --test "tests/**/*.test.js"` trên Node.js `v26.13.0`:
-- Tổng số test: `33`
-- Đạt: `33`
+- Tổng số test: `43`
+- Đạt: `43`
 - Thất bại: `0`
-- Thời gian chạy: `207.84 ms`
+- Thời gian chạy: `367.33 ms`
 
 ## Giới hạn hiện tại
 
-- Toàn bộ logic kiểm tra, ký số và băm chuỗi chạy ở phía trình duyệt để minh họa luồng; hệ thống thực tế bắt buộc phải thực thi các bước này trên máy chủ.
-- Khóa HMAC (`DEMO_HMAC_SECRET`) được đặt cứng trong `js/config.js` nên không đảm bảo bí mật trong môi trường thật (cần quản lý bằng KMS/HSM phía server).
-- Không có backend, cơ sở dữ liệu hay tích hợp WebAuthn/TOTP thật; trạng thái ứng dụng chỉ lưu trong bộ nhớ và đặt lại khi tải lại trang.
+- Môi trường chạy demo cục bộ dùng khóa `HMAC_SECRET` từ biến môi trường hoặc tệp cục bộ `data/.hmac-key`; khi triển khai production thực tế nên dùng KMS/HSM chuyên dụng.
+- WebAuthn hiện dừng ở bước cấp challenge mật mã (`POST /api/auth/webauthn/options`) và kiểm tra origin/RP ID phía server; chưa hoàn thiện vòng xác minh chữ ký phần cứng (authenticator assertion/attestation) trên HTTPS thật.
+- TOTP (`server/totp.js`) xác minh theo đúng chuẩn RFC 6238; nút "Lấy mã" chỉ được giữ lại để thuận tiện khi trình diễn trực tiếp.

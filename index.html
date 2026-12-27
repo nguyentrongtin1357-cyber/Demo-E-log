@@ -11,7 +11,8 @@
 <body>
   <div class="container">
     <div class="sim-banner">
-      <strong>Lưu ý:</strong> Đây là trang web mô phỏng dùng dữ liệu giả để thuyết trình, không kết nối hệ thống thật.
+      <div><strong>Chế độ thực thi:</strong> <span id="serverStatusText">Đang kiểm tra kết nối máy chủ backend...</span></div>
+      <span id="serverStatusPill" class="status-pill neutral">Đang kết nối</span>
     </div>
 
     <header>
@@ -78,6 +79,27 @@
       </div>
 
       <div id="t1Result" class="result-box" role="status" aria-live="polite" hidden></div>
+
+      <div class="card audit-card">
+        <div class="section-head">
+          <h3>Nhật ký truy cập (Access Log)</h3>
+          <span id="t1RateBadge" class="status-pill neutral">Chưa có truy vấn</span>
+        </div>
+        <div class="table-wrap">
+          <table class="log-table">
+            <thead>
+              <tr>
+                <th>Giờ</th>
+                <th>Người xem</th>
+                <th>Đơn</th>
+                <th>Kết quả</th>
+                <th>Mã lý do</th>
+              </tr>
+            </thead>
+            <tbody id="t1LogBody"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
     <!-- TAB 2: MẤT TÀI KHOẢN -->
@@ -108,12 +130,32 @@
               <option value="new">Thiết bị mới</option>
             </select>
           </div>
+          <div class="field">
+            <label for="t2TotpCode">Mã TOTP 6 số (RFC 6238 — tùy chọn)</label>
+            <div class="inline-field">
+              <input type="text" id="t2TotpCode" inputmode="numeric" maxlength="6" placeholder="Để trống hoặc nhập 6 số">
+              <button type="button" id="t2BtnGetTotp" class="btn btn-secondary btn-compact">Lấy mã</button>
+            </div>
+          </div>
         </div>
         <div class="actions">
           <button type="button" id="t2BtnLogin" class="btn">Thử đăng nhập</button>
           <button type="button" id="t2BtnPayout" class="btn btn-secondary">Đổi tài khoản nhận tiền</button>
           <button type="button" id="t2BtnReset" class="btn btn-secondary">Làm lại</button>
         </div>
+
+        <div class="session-bar">
+          <span class="session-label">Phiên hiện tại:</span>
+          <span id="t2SessionBadge" class="status-pill neutral">Chưa đăng nhập</span>
+        </div>
+      </div>
+
+      <div id="t2AlertBox" class="alert-panel" hidden>
+        <div class="alert-content">
+          <strong>Cảnh báo bảo mật đã gửi tới chủ tài khoản</strong>
+          <p>Phát hiện yêu cầu đổi tài khoản nhận tiền COD (đang tạm giữ 24 giờ để chờ xác minh). Nếu bạn không thực hiện thao tác này, hãy hủy ngay.</p>
+        </div>
+        <button type="button" id="t2BtnRevoke" class="btn btn-danger">Không phải tôi — Hủy yêu cầu &amp; thu hồi phiên</button>
       </div>
 
       <div id="t2Result" class="result-box" role="status" aria-live="polite" hidden></div>
@@ -131,17 +173,32 @@
             <input type="number" id="t3Amount" value="350000" min="0" step="1000">
           </div>
           <div class="field">
-            <label for="t3InitialCod">COD ban đầu</label>
+            <label for="t3InitialCod">COD đang có hiệu lực</label>
             <input type="text" id="t3InitialCod" value="500.000 đ" disabled>
+          </div>
+          <div class="field">
+            <label for="t3Approver">Người duyệt đề xuất</label>
+            <select id="t3Approver">
+              <option value="Minh">Minh (khác người đề xuất)</option>
+              <option value="Lan">Lan (tự duyệt — kiểm tra SoD)</option>
+            </select>
           </div>
         </div>
         <div class="actions">
           <button type="button" id="t3BtnPropose" class="btn">Lan đề xuất sửa COD</button>
-          <button type="button" id="t3BtnApprove" class="btn btn-secondary">Minh duyệt</button>
+          <button type="button" id="t3BtnApprove" class="btn btn-secondary">Duyệt đề xuất</button>
           <button type="button" id="t3BtnTamper" class="btn btn-secondary">Sửa lén bản ghi cũ</button>
           <button type="button" id="t3BtnRehash" class="btn btn-secondary">Tính lại cả chuỗi</button>
           <button type="button" id="t3BtnCheckpoint" class="btn btn-secondary">Đối chiếu checkpoint</button>
           <button type="button" id="t3BtnReset" class="btn btn-secondary">Làm lại</button>
+        </div>
+
+        <div class="checkpoint-panel" id="t3CheckpointBox">
+          <div class="checkpoint-meta">
+            <span class="checkpoint-title">Checkpoint độc lập (lưu tách biệt / WORM)</span>
+            <span id="t3CheckpointHash" class="mono">Không có</span>
+          </div>
+          <span id="t3CheckpointBadge" class="status-pill neutral">Chưa bật</span>
         </div>
 
         <div class="table-wrap">
@@ -183,9 +240,12 @@
         <div class="actions">
           <button type="button" id="t4BtnOpen" class="btn">Mở link tra cứu</button>
           <button type="button" id="t4BtnTamper" class="btn btn-secondary">Thử sửa link</button>
+          <button type="button" id="t4BtnRevoke" class="btn btn-secondary">Thu hồi link</button>
           <button type="button" id="t4BtnExpire" class="btn btn-secondary">Để hết hạn</button>
           <button type="button" id="t4BtnReset" class="btn btn-secondary">Làm lại</button>
         </div>
+
+        <div id="t4ParamsView" class="params-grid" hidden></div>
       </div>
 
       <div id="t4Result" class="result-box" role="status" aria-live="polite" hidden></div>
@@ -208,6 +268,7 @@
   <script src="js/core/codLedger.js" defer></script>
   <script src="js/core/signedLink.js" defer></script>
   <script src="js/ui/dom.js" defer></script>
+  <script src="js/ui/api.js" defer></script>
   <script src="js/ui/copy.js" defer></script>
   <script src="js/ui/tab1.js" defer></script>
   <script src="js/ui/tab2.js" defer></script>

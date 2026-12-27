@@ -24,6 +24,7 @@
     APPROVED: "APPROVED",
     PENDING_EXISTS: "PENDING_EXISTS",
     NO_PROPOSAL: "NO_PROPOSAL",
+    SELF_APPROVAL_DENIED: "SELF_APPROVAL_DENIED",
     CHAIN_COMPROMISED: "CHAIN_COMPROMISED"
   });
 
@@ -34,6 +35,7 @@
     constructor(state) {
       this._currentCod = state.currentCod;
       this._pending = null;
+      this._proposer = null;
       this._chain = state.chain;
       this._checkpoint = state.checkpoint;
     }
@@ -58,6 +60,7 @@
 
     get currentCod() { return this._currentCod; }
     get pending() { return this._pending; }
+    get proposer() { return this._proposer; }
     get checkpoint() { return this._checkpoint; }
     /** Bản sao nông của chuỗi để giao diện vẽ, tránh bị sửa ngoài ý muốn. */
     get chain() { return this._chain.map((block) => ({ ...block })); }
@@ -85,39 +88,45 @@
       return { from, to: amount };
     }
 
-    /** SAU khi bảo vệ - bước 1: Lan đề xuất. */
-    async propose(amount, timeLabel) {
+    /** SAU khi bảo vệ - bước 1: người đề xuất (mặc định Lan). */
+    async propose(amount, timeLabel, proposer = "Lan") {
       if (this._pending !== null) {
-        return { status: Status.PENDING_EXISTS, pending: this._pending };
+        return { status: Status.PENDING_EXISTS, pending: this._pending, proposer: this._proposer };
       }
       const check = await this.verify();
       if (!check.valid) {
         this._pending = null;
+        this._proposer = null;
         return { status: Status.CHAIN_COMPROMISED, failure: check };
       }
       const content =
-        `[${timeLabel}] Lan đề xuất: ${formatVnd(this._currentCod)} → ${formatVnd(amount)} (chờ duyệt)`;
-      const block = await chainLib.createBlock("Lan đề xuất", content, this._last().hash);
+        `[${timeLabel}] ${proposer} đề xuất: ${formatVnd(this._currentCod)} → ${formatVnd(amount)} (chờ duyệt)`;
+      const block = await chainLib.createBlock(`${proposer} đề xuất`, content, this._last().hash);
       this._chain.push(block);
       this._checkpoint = block.hash;
       this._pending = amount;
-      return { status: Status.PROPOSED, from: this._currentCod, to: amount, hash: block.hash };
+      this._proposer = proposer;
+      return { status: Status.PROPOSED, from: this._currentCod, to: amount, proposer, hash: block.hash };
     }
 
-    /** SAU khi bảo vệ - bước 2: Minh duyệt. */
-    async approve(timeLabel) {
+    /** SAU khi bảo vệ - bước 2: người duyệt khác với người đề xuất (mặc định Minh). */
+    async approve(timeLabel, approver = "Minh") {
       if (this._pending === null) return { status: Status.NO_PROPOSAL };
+      if (approver === this._proposer) {
+        return { status: Status.SELF_APPROVAL_DENIED, proposer: this._proposer, approver };
+      }
       const check = await this.verify();
       if (!check.valid) return { status: Status.CHAIN_COMPROMISED, failure: check };
 
       const content =
-        `[${timeLabel}] Minh duyệt COD: ${formatVnd(this._currentCod)} → ${formatVnd(this._pending)}`;
-      const block = await chainLib.createBlock("Minh duyệt", content, this._last().hash);
+        `[${timeLabel}] ${approver} duyệt COD: ${formatVnd(this._currentCod)} → ${formatVnd(this._pending)}`;
+      const block = await chainLib.createBlock(`${approver} duyệt`, content, this._last().hash);
       this._chain.push(block);
       this._currentCod = this._pending;
       this._checkpoint = block.hash;
       this._pending = null;
-      return { status: Status.APPROVED, hash: block.hash };
+      this._proposer = null;
+      return { status: Status.APPROVED, approver, hash: block.hash };
     }
 
     /** Mô phỏng kẻ gian sửa lén nội dung khối đầu tiên, giữ nguyên hash cũ. */

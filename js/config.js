@@ -13,6 +13,8 @@
     ACCESS_RADIUS_M: 500,
     /** Trạng thái đơn duy nhất cho phép mở địa chỉ. */
     DELIVERING_STATUS: "Đang giao",
+    /** Số lần truy vấn bị từ chối liên tiếp trước khi tạm khóa (chống dò mã). */
+    MAX_DENIED_ATTEMPTS: 3,
 
     /** Tên miền thật và tên miền giả mạo dùng trong kịch bản phishing. */
     TRUSTED_DOMAIN: "giaohang.example",
@@ -20,18 +22,13 @@
     /** Thời gian chờ trước khi đổi tài khoản nhận tiền có hiệu lực. */
     PAYOUT_HOLD_HOURS: 24,
 
-    /** COD ban đầu của đơn demo (đồng). */
+    /** COD ban đầu của đơn demo (đồng) và danh sách người dùng duyệt chéo. */
     INITIAL_COD: 500000,
+    COD_ACTORS: Object.freeze(["Lan", "Minh"]),
 
     /** Thời hạn link tra cứu (giây) và độ tua nhanh khi mô phỏng "hết hạn". */
     LINK_TTL_SECONDS: 3600,
     EXPIRE_FAST_FORWARD_SECONDS: 60,
-
-    /**
-     * Khóa HMAC CHỈ DÙNG ĐỂ MINH HỌA. Trong hệ thống thật khóa nằm trên máy chủ
-     * (KMS/HSM), không bao giờ gửi xuống trình duyệt.
-     */
-    DEMO_HMAC_SECRET: "secret-key-demo",
 
     /** Tiền tố hiển thị khi rút gọn mã hash. */
     HASH_PREVIEW_LENGTH: 16
