@@ -55,7 +55,16 @@ function createDatabase(dbPath) {
     CREATE TABLE IF NOT EXISTS webauthn_challenges (
       challenge TEXT PRIMARY KEY,
       rp_id TEXT NOT NULL,
+      purpose TEXT NOT NULL DEFAULT 'get',
       expires_at INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS webauthn_credentials (
+      credential_id TEXT PRIMARY KEY,
+      account TEXT NOT NULL,
+      public_key_pem TEXT NOT NULL,
+      sign_count INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL
     );
 
     CREATE TABLE IF NOT EXISTS cod_blocks (

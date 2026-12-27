@@ -75,9 +75,13 @@
     try {
       const res = await api.get("/api/health");
       if (res.ok && res.data.ok) {
-        textEl.textContent = "Đã kết nối Backend Node.js + SQLite. Mọi kiểm tra ABAC, TOTP, hash chain và ký HMAC thực thi phía server.";
+        const kmsLabel = res.data.activeKeyId ? ` | KMS kid: ${res.data.activeKeyId}` : "";
+        const protoLabel = res.data.tlsEnabled ? "HTTPS" : "HTTP";
+        textEl.textContent = `Đã kết nối Backend (${protoLabel} + SQLite${kmsLabel}). Mọi kiểm tra ABAC, TOTP, WebAuthn verify, hash chain và ký HMAC thực thi phía server.`;
         pillEl.className = "status-pill allow";
         pillEl.textContent = "Server SQLite OK";
+        const totpBtn = byId("t2BtnGetTotp");
+        if (totpBtn) totpBtn.hidden = !res.data.totpPreviewEnabled;
         return true;
       }
     } catch {

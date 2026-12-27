@@ -76,9 +76,11 @@ Demo-E-log/
 ├── server/                    # Backend Node.js + SQLite (không gửi xuống client)
 │   ├── .env.example           # Mẫu cấu hình biến môi trường
 │   ├── db.js                  # Schema & kết nối SQLite (node:sqlite)
-│   ├── env.js                 # Nạp .env và quản lý khóa HMAC phía server
-│   ├── index.js               # HTTP server & REST API (/api/*)
-│   └── totp.js                # Triển khai TOTP chuẩn RFC 6238
+│   ├── env.js                 # Nạp .env và khởi tạo KMS/TLS/WebAuthn config
+│   ├── index.js               # HTTP/HTTPS server & REST API (/api/*)
+│   ├── kms.js                 # Lớp quản lý khóa HMAC (local-envelope AES-256-GCM & key rotation)
+│   ├── totp.js                # Triển khai TOTP chuẩn RFC 6238
+│   └── webauthn.js            # Xác minh WebAuthn assertion ES256 (chống replay/phishing/clone)
 ├── js/
 │   ├── config.js              # Hằng số cấu hình không nhạy cảm
 │   ├── main.js                # Kiểm tra health API, điều phối chế độ & tab
@@ -165,10 +167,16 @@ Biến môi trường phía server (mẫu tại `server/.env.example`):
 
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
-| `PORT` | `3000` | Cổng HTTP của máy chủ |
-| `HMAC_SECRET` | tự sinh CSPRNG | Khóa bí mật HMAC-SHA256 (chỉ tồn tại trên server) |
+| `PORT` | `3000` | Cổng HTTP/HTTPS của máy chủ |
+| `KMS_PROVIDER` | `local-envelope` | Chế độ quản lý khóa (`local-envelope` mã hóa AES-256-GCM hoặc `env`) |
+| `KMS_MASTER_KEY` | tự sinh | Khóa chủ dùng giải mã envelope khi dùng `local-envelope` |
+| `HMAC_SECRET` | tự sinh CSPRNG | Khóa bí mật HMAC-SHA256 đang hoạt động (chế độ `env`) |
+| `HMAC_PREVIOUS_SECRETS` | rỗng | Danh sách khóa cũ để xoay vòng khóa không gián đoạn |
 | `DB_PATH` | `data/elog.db` | Đường dẫn tệp cơ sở dữ liệu SQLite |
-| `RP_ID` | `localhost` | Tên miền Relying Party cho WebAuthn challenge |
+| `RP_ID` | `localhost` | Tên miền Relying Party cho WebAuthn |
+| `ALLOWED_ORIGINS` | `http(s)://localhost:PORT, https://giaohang.example` | Danh sách origin hợp lệ khi xác minh WebAuthn |
+| `ALLOW_TOTP_PREVIEW` | `false` | Mặc định tắt preview mã 6 số giống production; đặt `true` nếu muốn hiện nút "Lấy mã" |
+| `TLS_CERT_PATH` / `TLS_KEY_PATH` | rỗng | Tùy chọn đường dẫn chứng chỉ để chạy HTTPS trực tiếp |
 
 ## Ví dụ đầu vào / đầu ra
 
@@ -192,13 +200,13 @@ Các ví dụ dưới đây phản ánh kết quả trả về từ các hàm th
 Bộ kiểm thử nằm trong `tests/` và bao phủ 6 nhóm chức năng: `accessPolicy`, `authPolicy`, `crypto` (đối chiếu vector chuẩn SHA-256 của `'abc'` và HMAC-SHA256 RFC 4231 test case 2), `format`, `hashChain`/`codLedger` và `signedLink`.
 
 Kết quả chạy thực tế lệnh `node --test "tests/**/*.test.js"` trên Node.js `v26.13.0`:
-- Tổng số test: `43`
-- Đạt: `43`
+- Tổng số test: `46`
+- Đạt: `46`
 - Thất bại: `0`
-- Thời gian chạy: `367.33 ms`
+- Thời gian chạy: `405.64 ms`
 
 ## Giới hạn hiện tại
 
-- Môi trường chạy demo cục bộ dùng khóa `HMAC_SECRET` từ biến môi trường hoặc tệp cục bộ `data/.hmac-key`; khi triển khai production thực tế nên dùng KMS/HSM chuyên dụng.
-- WebAuthn hiện dừng ở bước cấp challenge mật mã (`POST /api/auth/webauthn/options`) và kiểm tra origin/RP ID phía server; chưa hoàn thiện vòng xác minh chữ ký phần cứng (authenticator assertion/attestation) trên HTTPS thật.
-- TOTP (`server/totp.js`) xác minh theo đúng chuẩn RFC 6238; nút "Lấy mã" chỉ được giữ lại để thuận tiện khi trình diễn trực tiếp.
+- `server/kms.js` đã hỗ trợ mã hóa khóa cục bộ bằng AES-256-GCM (`local-envelope`), mã định danh `kid` và xoay vòng khóa (`HMAC_PREVIOUS_SECRETS`); khi triển khai lên cloud thực tế cần cắm adapter AWS KMS / Google Cloud KMS hoặc HSM có tài khoản cloud tương ứng.
+- `server/webauthn.js` đã hoàn thiện xác minh mật mã ECDSA P-256 (ES256) trên assertion (`clientDataJSON`, `challenge` một lần, `origin`, `rpIdHash`, cờ `UP`, `signCount` chống sao chép) và server hỗ trợ HTTPS qua `TLS_CERT_PATH`/`TLS_KEY_PATH`; trình duyệt vẫn cần chứng chỉ HTTPS tin cậy (hoặc `localhost`) và thiết bị có authenticator thật để đăng ký khóa phần cứng.
+- TOTP (`server/totp.js`) xác minh theo đúng chuẩn RFC 6238, mặc định tắt preview (`ALLOW_TOTP_PREVIEW=false`) và tự khóa HTTP `429` sau 5 lần nhập sai liên tiếp.

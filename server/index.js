@@ -9,6 +9,7 @@
 "use strict";
 
 const http = require("node:http");
+const https = require("node:https");
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
@@ -16,6 +17,7 @@ const crypto = require("node:crypto");
 const { loadServerConfig } = require("./env");
 const { createDatabase } = require("./db");
 const totp = require("./totp");
+const webauthn = require("./webauthn");
 
 // Tái sử dụng trực tiếp các module thuần trong js/core/ và js/data/
 const config = require("../js/config");
@@ -92,18 +94,22 @@ function readJsonBody(req) {
   });
 }
 
-function setSessionCookie(sid) {
-  return `${SESSION_COOKIE}=${encodeURIComponent(sid)}; HttpOnly; SameSite=Lax; Path=/`;
+function setSessionCookie(sid, secure = false) {
+  return `${SESSION_COOKIE}=${encodeURIComponent(sid)}; HttpOnly; SameSite=Lax; Path=/${secure ? "; Secure" : ""}`;
 }
 
-function clearSessionCookie() {
-  return `${SESSION_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`;
+function clearSessionCookie(secure = false) {
+  return `${SESSION_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure ? "; Secure" : ""}`;
 }
 
 function createAppServer(overrides = {}) {
   const serverCfg = loadServerConfig(overrides);
   const store = createDatabase(serverCfg.dbPath);
   const { db, getKv, setKv, DEMO_ACCOUNT } = store;
+  const useTls = Boolean(
+    serverCfg.tlsCertPath && serverCfg.tlsKeyPath &&
+    fs.existsSync(serverCfg.tlsCertPath) && fs.existsSync(serverCfg.tlsKeyPath)
+  );
 
   // ---------------------- Helpers: Tab 1 ----------------------
   function getAccessState() {
@@ -209,7 +215,9 @@ function createAppServer(overrides = {}) {
   async function issueAndSaveLink(orderId) {
     const order = ORDERS[orderId];
     if (!order) return null;
-    const link = await signedLink.issue(order.uuid, nowSec(), config.LINK_TTL_SECONDS, serverCfg.hmacSecret);
+    const exp = nowSec() + config.LINK_TTL_SECONDS;
+    const { sig, kid } = serverCfg.kms.sign(`${order.uuid}|${exp}`);
+    const link = { uuid: order.uuid, exp, sig, kid };
     db.prepare(`
       INSERT INTO tracking_links (order_id, uuid, exp, sig, issued_at) VALUES (?, ?, ?, ?, ?)
       ON CONFLICT(order_id) DO UPDATE SET uuid = excluded.uuid, exp = excluded.exp, sig = excluded.sig, issued_at = excluded.issued_at
@@ -252,7 +260,7 @@ function createAppServer(overrides = {}) {
   }
 
   // ---------------------- Request router ----------------------
-  const server = http.createServer(async (req, res) => {
+  const requestHandler = async (req, res) => {
     try {
       const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
       const pathname = url.pathname;
@@ -269,13 +277,18 @@ function createAppServer(overrides = {}) {
 
       // Health check
       if (pathname === "/api/health" && method === "GET") {
+        const keyMeta = serverCfg.kms.getActiveKeyMeta();
         sendJson(res, 200, {
           ok: true,
           storage: "sqlite",
           hmacSecretConfigured: true,
-          hmacSecretSource: serverCfg.hmacSecretSource,
+          kmsSource: keyMeta.source,
+          activeKeyId: keyMeta.kid,
+          rotatedKeysCount: keyMeta.rotatedKeysCount,
           totp: "RFC-6238",
-          webauthn: "challenge-api"
+          totpPreviewEnabled: serverCfg.allowTotpPreview,
+          webauthn: "es256-assertion-verify",
+          tlsEnabled: useTls
         });
         return;
       }
@@ -348,33 +361,115 @@ function createAppServer(overrides = {}) {
       }
 
       if (pathname === "/api/auth/totp-info" && method === "GET") {
+        const ts = nowSec();
+        if (!serverCfg.allowTotpPreview) {
+          sendJson(res, 200, {
+            account: DEMO_ACCOUNT,
+            period: 30,
+            remainingSeconds: 30 - (ts % 30),
+            previewEnabled: false
+          });
+          return;
+        }
         const row = db.prepare("SELECT secret_base32 FROM totp_accounts WHERE account = ?").get(DEMO_ACCOUNT);
         const secret = row.secret_base32;
-        const ts = nowSec();
         sendJson(res, 200, {
           account: DEMO_ACCOUNT,
           secretBase32: secret,
           otpauthUri: totp.buildOtpAuthUri({ account: DEMO_ACCOUNT, secret }),
           period: 30,
           remainingSeconds: 30 - (ts % 30),
+          previewEnabled: true,
           currentCode: totp.generateTotp(secret, ts)
         });
         return;
       }
 
+      if (pathname === "/api/auth/webauthn/register" && method === "POST") {
+        const body = await readJsonBody(req);
+        const credentialId = String(body.credentialId || "").trim();
+        const publicKeyPem = String(body.publicKeyPem || "").trim();
+        if (!credentialId || !publicKeyPem.includes("BEGIN PUBLIC KEY")) {
+          return sendJson(res, 400, { error: "INVALID_CREDENTIAL" });
+        }
+        db.prepare(`
+          INSERT INTO webauthn_credentials (credential_id, account, public_key_pem, sign_count, created_at)
+          VALUES (?, ?, ?, 0, ?)
+          ON CONFLICT(credential_id) DO UPDATE SET public_key_pem = excluded.public_key_pem, sign_count = 0
+        `).run(credentialId, DEMO_ACCOUNT, publicKeyPem, nowSec());
+        sendJson(res, 200, { registered: true, credentialId, account: DEMO_ACCOUNT });
+        return;
+      }
+
       if (pathname === "/api/auth/webauthn/options" && method === "POST") {
         const challenge = crypto.randomBytes(32).toString("base64url");
-        db.prepare("INSERT INTO webauthn_challenges (challenge, rp_id, expires_at) VALUES (?, ?, ?)").run(
+        db.prepare("INSERT INTO webauthn_challenges (challenge, rp_id, purpose, expires_at) VALUES (?, ?, 'get', ?)").run(
           challenge,
           serverCfg.rpId,
           nowSec() + 60
         );
+        const creds = db.prepare("SELECT credential_id AS id FROM webauthn_credentials WHERE account = ?").all(DEMO_ACCOUNT);
         sendJson(res, 200, {
           challenge,
           rpId: serverCfg.rpId,
           timeout: 60000,
-          userVerification: "preferred"
+          userVerification: "preferred",
+          allowCredentials: creds.map((c) => ({ type: "public-key", id: c.id }))
         });
+        return;
+      }
+
+      if (pathname === "/api/auth/webauthn/verify" && method === "POST") {
+        const body = await readJsonBody(req);
+        const challenge = String(body.challenge || "");
+        const credentialId = String(body.credentialId || "");
+        const chRow = db.prepare("SELECT challenge, rp_id, expires_at FROM webauthn_challenges WHERE challenge = ?").get(challenge);
+        if (!chRow) return sendJson(res, 401, { valid: false, code: "CHALLENGE_NOT_FOUND" });
+        // Xóa challenge ngay lập tức để chống tấn công phát lại (replay attack)
+        db.prepare("DELETE FROM webauthn_challenges WHERE challenge = ?").run(challenge);
+        if (nowSec() > chRow.expires_at) {
+          return sendJson(res, 401, { valid: false, code: "CHALLENGE_EXPIRED" });
+        }
+
+        const credRow = db.prepare(
+          "SELECT credential_id, public_key_pem, sign_count FROM webauthn_credentials WHERE credential_id = ?"
+        ).get(credentialId);
+        if (!credRow) return sendJson(res, 401, { valid: false, code: "CREDENTIAL_NOT_FOUND" });
+
+        const check = webauthn.verifyAssertion({
+          expectedChallenge: chRow.challenge,
+          expectedRpId: chRow.rp_id,
+          allowedOrigins: serverCfg.allowedOrigins,
+          publicKeyPem: credRow.public_key_pem,
+          previousSignCount: credRow.sign_count,
+          clientDataJSONB64: body.clientDataJSON,
+          authenticatorDataB64: body.authenticatorData,
+          signatureB64: body.signature
+        });
+
+        if (!check.valid) {
+          return sendJson(res, 401, check);
+        }
+
+        db.prepare("UPDATE webauthn_credentials SET sign_count = ? WHERE credential_id = ?").run(
+          check.newSignCount,
+          credRow.credential_id
+        );
+        const newSid = crypto.randomBytes(24).toString("hex");
+        db.prepare(
+          "INSERT INTO sessions (sid, method, domain, is_new_device, mode, created_at) VALUES (?, ?, ?, 0, 'after', ?)"
+        ).run(newSid, authPolicy.Method.PASSKEY, config.TRUSTED_DOMAIN, nowSec());
+        sendJson(
+          res,
+          200,
+          {
+            valid: true,
+            code: "PASSKEY_OK",
+            signCount: check.newSignCount,
+            session: { loggedIn: true, method: authPolicy.Method.PASSKEY, domain: config.TRUSTED_DOMAIN, isNewDevice: false }
+          },
+          { "Set-Cookie": setSessionCookie(newSid, useTls) }
+        );
         return;
       }
 
@@ -387,19 +482,32 @@ function createAppServer(overrides = {}) {
         };
         const isProtected = body.mode === "after";
 
-        // Xác minh mã TOTP RFC 6238 thật nếu người dùng có nhập mã
+        // Xác minh mã TOTP RFC 6238 thật kèm giới hạn chống brute-force (khóa sau 5 lần sai)
         if (isProtected && input.method === authPolicy.Method.PASSWORD_OTP && body.totpCode !== undefined && String(body.totpCode).trim() !== "") {
-          const row = db.prepare("SELECT secret_base32 FROM totp_accounts WHERE account = ?").get(DEMO_ACCOUNT);
-          const validCode = totp.verifyTotp(row.secret_base32, body.totpCode);
-          if (!validCode) {
-            sendJson(res, 401, {
+          const failed = Number(getKv("totp_failed_attempts", "0"));
+          if (failed >= 5) {
+            sendJson(res, 429, {
               decision: "deny",
-              code: "TOTP_INVALID",
+              code: "TOTP_LOCKED",
               session: { ...authPolicy.NO_SESSION },
               payoutPending: false
             });
             return;
           }
+          const row = db.prepare("SELECT secret_base32 FROM totp_accounts WHERE account = ?").get(DEMO_ACCOUNT);
+          const validCode = totp.verifyTotp(row.secret_base32, body.totpCode);
+          if (!validCode) {
+            setKv("totp_failed_attempts", failed + 1);
+            sendJson(res, 401, {
+              decision: "deny",
+              code: "TOTP_INVALID",
+              attemptsRemaining: Math.max(0, 4 - failed),
+              session: { ...authPolicy.NO_SESSION },
+              payoutPending: false
+            });
+            return;
+          }
+          setKv("totp_failed_attempts", "0");
         }
 
         const verdict = isProtected ? authPolicy.protectedLogin(input) : authPolicy.legacyLogin(input);
@@ -414,11 +522,11 @@ function createAppServer(overrides = {}) {
           db.prepare(
             "INSERT INTO sessions (sid, method, domain, is_new_device, mode, created_at) VALUES (?, ?, ?, ?, ?, ?)"
           ).run(newSid, verdict.session.method, verdict.session.domain, verdict.session.isNewDevice ? 1 : 0, isProtected ? "after" : "before", nowSec());
-          sendJson(res, 200, { ...verdict, payoutPending: false }, { "Set-Cookie": setSessionCookie(newSid) });
+          sendJson(res, 200, { ...verdict, payoutPending: false }, { "Set-Cookie": setSessionCookie(newSid, useTls) });
           return;
         }
 
-        sendJson(res, 200, { ...verdict, payoutPending: false }, { "Set-Cookie": clearSessionCookie() });
+        sendJson(res, 200, { ...verdict, payoutPending: false }, { "Set-Cookie": clearSessionCookie(useTls) });
         return;
       }
 
@@ -458,7 +566,8 @@ function createAppServer(overrides = {}) {
           db.prepare("DELETE FROM payout_requests WHERE sid = ?").run(sid);
           db.prepare("DELETE FROM sessions WHERE sid = ?").run(sid);
         }
-        sendJson(res, 200, { session: { ...authPolicy.NO_SESSION }, payoutPending: false }, { "Set-Cookie": clearSessionCookie() });
+        setKv("totp_failed_attempts", "0");
+        sendJson(res, 200, { session: { ...authPolicy.NO_SESSION }, payoutPending: false }, { "Set-Cookie": clearSessionCookie(useTls) });
         return;
       }
 
@@ -626,7 +735,17 @@ function createAppServer(overrides = {}) {
           sig: String(body.sig || "")
         };
         const effectiveNow = Math.max(nowSec(), Number(body.simulatedNow || 0));
-        const verdict = await signedLink.verify(presented, effectiveNow, serverCfg.hmacSecret, getRevokedSigsSet());
+        const kmsCheck = serverCfg.kms.verify(`${presented.uuid}|${presented.exp}`, presented.sig);
+        let verdict;
+        if (!kmsCheck.valid) {
+          verdict = { valid: false, code: signedLink.Result.BAD_SIGNATURE };
+        } else if (getRevokedSigsSet().has(presented.sig)) {
+          verdict = { valid: false, code: signedLink.Result.REVOKED };
+        } else if (effectiveNow > presented.exp) {
+          verdict = { valid: false, code: signedLink.Result.EXPIRED };
+        } else {
+          verdict = { valid: true, code: signedLink.Result.OK, kid: kmsCheck.kid };
+        }
         sendJson(res, 200, {
           legacy: false,
           verdict,
@@ -648,21 +767,34 @@ function createAppServer(overrides = {}) {
       console.error("[server error]", err);
       sendJson(res, 500, { error: "INTERNAL_SERVER_ERROR" });
     }
-  });
+  };
+
+  const server = useTls
+    ? https.createServer(
+      {
+        cert: fs.readFileSync(serverCfg.tlsCertPath),
+        key: fs.readFileSync(serverCfg.tlsKeyPath)
+      },
+      requestHandler
+    )
+    : http.createServer(requestHandler);
 
   function codLedgerTamperedText() {
     return require("../js/core/codLedger").TAMPERED_FIRST_CONTENT;
   }
 
-  return { server, store, config: serverCfg };
+  return { server, store, config: serverCfg, useTls };
 }
 
 if (require.main === module) {
-  const { server, config: serverCfg } = createAppServer();
+  const { server, config: serverCfg, useTls } = createAppServer();
+  const proto = useTls ? "https" : "http";
   server.listen(serverCfg.port, () => {
-    console.log(`E-Logistics Demo Server chạy tại http://localhost:${serverCfg.port}`);
+    const keyMeta = serverCfg.kms.getActiveKeyMeta();
+    console.log(`E-Logistics Demo Server chạy tại ${proto}://localhost:${serverCfg.port}`);
     console.log(`SQLite DB: ${serverCfg.dbPath}`);
-    console.log(`HMAC Secret source: ${serverCfg.hmacSecretSource} (không gửi xuống trình duyệt)`);
+    console.log(`KMS Provider: ${keyMeta.source} (active kid: ${keyMeta.kid}, rotated: ${keyMeta.rotatedKeysCount})`);
+    console.log(`TOTP preview API: ${serverCfg.allowTotpPreview ? "BẬT (demo)" : "TẮT (production)"}`);
   });
 }
 

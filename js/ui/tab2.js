@@ -38,11 +38,17 @@
         : `<p>Đăng nhập vào ${domainTag(domain)} bằng Mật khẩu + OTP.</p>`,
       explain: `Người dùng đăng nhập bình thường trên trang thật ${REAL}.`
     }),
-    TOTP_INVALID: () => ({
+    TOTP_INVALID: ({ attemptsRemaining }) => ({
       type: "deny",
       title: "MÃ TOTP 6 SỐ KHÔNG HỢP LỆ",
-      body: "<p>Server xác minh RFC 6238 thất bại (mã sai hoặc đã hết chu kỳ 30 giây).</p>",
-      explain: "Hãy bấm nút 'Lấy mã' để lấy đúng mã TOTP hiện tại từ server (hoặc nhập mã từ ứng dụng Authenticator)."
+      body: `<p>Server xác minh RFC 6238 thất bại (mã sai hoặc đã hết chu kỳ 30 giây).${attemptsRemaining !== undefined ? ` Còn <strong>${esc(attemptsRemaining)}</strong> lần thử.` : ""}</p>`,
+      explain: "Nhập đúng mã 6 chữ số từ ứng dụng Authenticator (hoặc bật ALLOW_TOTP_PREVIEW=true khi demo cục bộ)."
+    }),
+    TOTP_LOCKED: () => ({
+      type: "deny",
+      title: "TẠM KHÓA XÁC MINH TOTP (SAI 5 LẦN LIÊN TIẾP)",
+      body: "<p>Server trả HTTP 429 để chống dò mã TOTP (brute-force).</p>",
+      explain: "Trạng thái khóa được lưu bền vững trong SQLite. Bấm 'Làm lại' để đặt lại bộ đếm trong demo."
     }),
     [Login.PASSKEY_ORIGIN_MISMATCH]: () => ({
       type: "deny",
@@ -152,6 +158,15 @@
     async function fetchTotpHint() {
       const res = await api.get("/api/auth/totp-info");
       if (!res.ok) return;
+      if (!res.data.previewEnabled) {
+        showMessage(RESULT, {
+          type: "info",
+          title: "CHẾ ĐỘ PRODUCTION: ĐÃ TẮT XEM TRƯỚC MÃ TOTP",
+          body: `<p>Tài khoản: <span class="mono">${esc(res.data.account)}</span>. API không trả mã 6 số hoặc secret xuống trình duyệt.</p>`,
+          explain: "Để hiển thị mã demo cục bộ, khởi động server với ALLOW_TOTP_PREVIEW=true."
+        });
+        return;
+      }
       byId("t2TotpCode").value = res.data.currentCode;
       showMessage(RESULT, {
         type: "info",

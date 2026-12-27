@@ -45,15 +45,37 @@ function resolveHmacSecret(dataDir) {
   return { secret: generated, source: "generated-local-key-file" };
 }
 
+const { createKmsProvider } = require("./kms");
+
 function loadServerConfig(overrides = {}) {
   loadDotEnv();
   const dataDir = overrides.dataDir || path.join(ROOT_DIR, "data");
   const dbPath = overrides.dbPath || process.env.DB_PATH || path.join(dataDir, "elog.db");
   const port = Number(overrides.port || process.env.PORT || 3000);
   const rpId = overrides.rpId || process.env.RP_ID || "localhost";
-  const hmac = overrides.hmacSecret
-    ? { secret: overrides.hmacSecret, source: "override" }
-    : resolveHmacSecret(dataDir);
+  const allowedOriginsRaw = overrides.allowedOrigins
+    ? overrides.allowedOrigins
+    : (process.env.ALLOWED_ORIGINS || `http://localhost:${port},https://localhost:${port},https://giaohang.example`).split(",");
+  const allowedOrigins = allowedOriginsRaw.map((s) => s.trim()).filter(Boolean);
+  const allowTotpPreview = overrides.allowTotpPreview !== undefined
+    ? Boolean(overrides.allowTotpPreview)
+    : String(process.env.ALLOW_TOTP_PREVIEW || "false").toLowerCase() === "true";
+  const tlsCertPath = overrides.tlsCertPath || process.env.TLS_CERT_PATH || "";
+  const tlsKeyPath = overrides.tlsKeyPath || process.env.TLS_KEY_PATH || "";
+
+  const previousSecrets = (overrides.previousSecrets || process.env.HMAC_PREVIOUS_SECRETS || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const kms = createKmsProvider({
+    dataDir,
+    hmacSecretOverride: overrides.hmacSecret,
+    envSecret: process.env.HMAC_SECRET,
+    previousSecrets,
+    envMasterKey: process.env.KMS_MASTER_KEY,
+    mode: process.env.KMS_PROVIDER
+  });
 
   if (dbPath !== ":memory:") {
     fs.mkdirSync(path.dirname(path.resolve(dbPath)), { recursive: true });
@@ -65,8 +87,13 @@ function loadServerConfig(overrides = {}) {
     dbPath,
     port,
     rpId,
-    hmacSecret: hmac.secret,
-    hmacSecretSource: hmac.source
+    allowedOrigins,
+    allowTotpPreview,
+    tlsCertPath,
+    tlsKeyPath,
+    kms,
+    hmacSecret: kms.getActiveSecret(),
+    hmacSecretSource: kms.source
   });
 }
 

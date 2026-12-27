@@ -1,10 +1,21 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
 const { createAppServer } = require("../server/index");
+const { createKmsProvider } = require("../server/kms");
+const webauthn = require("../server/webauthn");
 const totp = require("../server/totp");
 
-async function withServer(fn) {
-  const app = createAppServer({ dbPath: ":memory:", hmacSecret: "unit-test-server-secret-32bytes!" });
+async function withServer(fn, overrides = {}) {
+  const app = createAppServer({
+    dbPath: ":memory:",
+    hmacSecret: "unit-test-server-secret-32bytes!",
+    allowTotpPreview: true,
+    ...overrides
+  });
   await new Promise((resolve) => app.server.listen(0, "127.0.0.1", resolve));
   const { port } = app.server.address();
   const baseUrl = `http://127.0.0.1:${port}`;
@@ -179,4 +190,116 @@ test("Tab 4 API: ký HMAC phía server, chống sửa token và thu hồi bền 
     });
     assert.equal(revoked.data.verdict.code, "REVOKED");
   });
+});
+
+test("KMS provider: local-envelope AES-256-GCM và xoay vòng khóa", () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "elog-kms-"));
+  try {
+    const k1 = createKmsProvider({ dataDir: tmpDir });
+    const k2 = createKmsProvider({ dataDir: tmpDir });
+    assert.equal(k1.getActiveKeyMeta().kid, k2.getActiveKeyMeta().kid);
+    assert.ok(fs.existsSync(path.join(tmpDir, "hmac-key.envelope.json")));
+
+    const oldKms = createKmsProvider({ mode: "env", envSecret: "old-secret-key-123456" });
+    const signedOld = oldKms.sign("uuid-1|999999");
+
+    const rotatedKms = createKmsProvider({
+      mode: "env",
+      envSecret: "new-secret-key-654321",
+      previousSecrets: ["old-secret-key-123456"]
+    });
+    assert.equal(rotatedKms.verify("uuid-1|999999", signedOld.sig).valid, true);
+    assert.equal(rotatedKms.verify("uuid-1|999999", "deadbeef").valid, false);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("WebAuthn: đăng ký ES256, xác minh assertion, chống replay, origin giả và clone", async () => {
+  await withServer(async ({ baseUrl }) => {
+    const { publicKey, privateKey } = crypto.generateKeyPairSync("ec", { namedCurve: "P-256" });
+    const publicKeyPem = publicKey.export({ type: "spki", format: "pem" });
+    const credentialId = "cred-demo-es256-01";
+
+    const reg = await jsonReq(baseUrl, "POST", "/api/auth/webauthn/register", { credentialId, publicKeyPem });
+    assert.equal(reg.status, 200);
+    assert.equal(reg.data.registered, true);
+
+    function signAssertion(challenge, origin, signCount) {
+      const clientDataBuf = Buffer.from(JSON.stringify({ type: "webauthn.get", challenge, origin }), "utf8");
+      const authDataBuf = webauthn.buildVirtualAuthenticatorData({ rpId: "localhost", signCount });
+      const payload = Buffer.concat([authDataBuf, crypto.createHash("sha256").update(clientDataBuf).digest()]);
+      const sig = crypto.sign("sha256", payload, privateKey);
+      return {
+        credentialId,
+        challenge,
+        clientDataJSON: clientDataBuf.toString("base64url"),
+        authenticatorData: authDataBuf.toString("base64url"),
+        signature: sig.toString("base64url")
+      };
+    }
+
+    // 1. Assertion hợp lệ
+    const opt1 = await jsonReq(baseUrl, "POST", "/api/auth/webauthn/options");
+    const assertion1 = signAssertion(opt1.data.challenge, "http://localhost:3000", 1);
+    const ok = await jsonReq(baseUrl, "POST", "/api/auth/webauthn/verify", assertion1);
+    assert.equal(ok.status, 200);
+    assert.equal(ok.data.code, "PASSKEY_OK");
+    assert.ok(ok.setCookie && ok.setCookie.includes("HttpOnly"));
+
+    // 2. Replay cùng challenge bị từ chối
+    const replay = await jsonReq(baseUrl, "POST", "/api/auth/webauthn/verify", assertion1);
+    assert.equal(replay.status, 401);
+    assert.equal(replay.data.code, "CHALLENGE_NOT_FOUND");
+
+    // 3. Origin giả (phishing) bị từ chối
+    const opt2 = await jsonReq(baseUrl, "POST", "/api/auth/webauthn/options");
+    const phish = await jsonReq(
+      baseUrl,
+      "POST",
+      "/api/auth/webauthn/verify",
+      signAssertion(opt2.data.challenge, "https://giaohang-xacnhan.example", 2)
+    );
+    assert.equal(phish.status, 401);
+    assert.equal(phish.data.code, "ORIGIN_MISMATCH");
+
+    // 4. signCount không tăng (authenticator bị sao chép) bị từ chối
+    const opt3 = await jsonReq(baseUrl, "POST", "/api/auth/webauthn/options");
+    const cloned = await jsonReq(
+      baseUrl,
+      "POST",
+      "/api/auth/webauthn/verify",
+      signAssertion(opt3.data.challenge, "http://localhost:3000", 1)
+    );
+    assert.equal(cloned.status, 401);
+    assert.equal(cloned.data.code, "CLONED_AUTHENTICATOR");
+  }, { allowedOrigins: ["http://localhost:3000", "https://giaohang.example"] });
+});
+
+test("TOTP production: mặc định ẩn mã preview và khóa HTTP 429 sau 5 lần sai", async () => {
+  await withServer(async ({ baseUrl }) => {
+    const info = await jsonReq(baseUrl, "GET", "/api/auth/totp-info");
+    assert.equal(info.status, 200);
+    assert.equal(info.data.previewEnabled, false);
+    assert.equal(info.data.currentCode, undefined);
+    assert.equal(info.data.secretBase32, undefined);
+
+    for (let i = 0; i < 5; i++) {
+      const bad = await jsonReq(baseUrl, "POST", "/api/auth/login", {
+        mode: "after",
+        domain: "giaohang.example",
+        method: "password_otp",
+        totpCode: "000000"
+      });
+      assert.equal(bad.status, 401);
+    }
+    const locked = await jsonReq(baseUrl, "POST", "/api/auth/login", {
+      mode: "after",
+      domain: "giaohang.example",
+      method: "password_otp",
+      totpCode: "000000"
+    });
+    assert.equal(locked.status, 429);
+    assert.equal(locked.data.code, "TOTP_LOCKED");
+  }, { allowTotpPreview: false });
 });
