@@ -1,0 +1,12 @@
+{
+  "name": "demo-e-log",
+  "version": "1.0.0",
+  "description": "Mô phỏng bảo mật thông tin và quyền riêng tư trong giao nhận (E-Logistics).",
+  "private": true,
+  "scripts": {
+    "test": "node --test \"tests/**/*.test.js\""
+  },
+  "engines": {
+    "node": ">=19"
+  }
+}
