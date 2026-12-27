@@ -80,23 +80,23 @@
     }),
     approved: ({ approver, hash }) => ({
       type: "allow",
-      title: "ĐÃ DUYỆT VÀ GHI VÀO HASH CHAIN (SQLITE)",
-      body: `<p>${esc(approver)} đã duyệt. Hash mới: ${mono(shortHash(hash))}</p>`,
-      explain: "Thay đổi được xác nhận bởi hai người khác nhau và khóa vào chuỗi hash SHA-256 trên máy chủ."
+      title: "ĐÃ DUYỆT VÀ KHÓA VÀO CHUỖI KIỂM TOÁN",
+      body: `<p>${esc(approver)} đã duyệt. Mã băm mới: ${mono(shortHash(hash))}</p>`,
+      explain: "Thay đổi được xác nhận bởi hai người khác nhau và ghi nhận vào chuỗi kiểm toán SHA-256."
     }),
     tampered: () => ({
       type: "deny",
-      title: "ĐÃ SỬA LÉN BẢN GHI CŨ TRONG SQLITE",
-      body: "<p>Nội dung dòng đầu trong bảng <code>cod_blocks</code> bị sửa thành 100.000 đ nhưng mã hash cũ vẫn giữ nguyên.</p>",
-      explain: "Dữ liệu bị thay đổi làm mất khớp với mã hash đã lưu."
+      title: "ĐÃ SỬA LÉN BẢN GHI CŨ",
+      body: "<p>Nội dung dòng đầu bị sửa thành 100.000 đ nhưng mã băm cũ vẫn giữ nguyên.</p>",
+      explain: "Dữ liệu bị thay đổi làm mất khớp với mã băm đã lưu."
     }),
     rehashed: ({ lastHash, matchesCheckpoint }) => ({
       type: matchesCheckpoint ? "allow" : "deny",
       title: matchesCheckpoint ? "ĐÃ TÍNH LẠI CHUỖI (VẪN KHỚP CHECKPOINT)" : "ĐÃ TÍNH LẠI TOÀN BỘ CHUỖI — LỆCH CHECKPOINT",
-      body: `<p>Hash cuối mới là ${mono(shortHash(lastHash))} (${matchesCheckpoint ? "khớp" : "khác"} với bảng <code>cod_checkpoints</code> độc lập).</p>`,
+      body: `<p>Mã băm cuối mới là ${mono(shortHash(lastHash))} (${matchesCheckpoint ? "khớp" : "khác"} với mốc đối chiếu độc lập).</p>`,
       explain: matchesCheckpoint
         ? "Chuỗi chưa bị sửa nên tính lại vẫn ra đúng checkpoint mới nhất."
-        : "Kẻ gian có thể tính lại cả bảng cod_blocks, nhưng không sửa được bảng checkpoint độc lập."
+        : "Kẻ gian có thể tính lại cả chuỗi nhưng không thể sửa mốc checkpoint lưu tách biệt."
     }),
     checkpointOk: ({ checkpoint }) => ({
       type: "allow",

@@ -275,20 +275,11 @@ function createAppServer(overrides = {}) {
         return;
       }
 
-      // Health check
+      // Health check (chỉ trả trạng thái cần thiết, không lộ chi tiết hạ tầng/khóa)
       if (pathname === "/api/health" && method === "GET") {
-        const keyMeta = serverCfg.kms.getActiveKeyMeta();
         sendJson(res, 200, {
           ok: true,
-          storage: "sqlite",
-          hmacSecretConfigured: true,
-          kmsSource: keyMeta.source,
-          activeKeyId: keyMeta.kid,
-          rotatedKeysCount: keyMeta.rotatedKeysCount,
-          totp: "RFC-6238",
-          totpPreviewEnabled: serverCfg.allowTotpPreview,
-          webauthn: "es256-assertion-verify",
-          tlsEnabled: useTls
+          totpPreviewEnabled: serverCfg.allowTotpPreview
         });
         return;
       }

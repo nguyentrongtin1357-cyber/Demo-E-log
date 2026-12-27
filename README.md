@@ -20,6 +20,28 @@ Trong quy trình giao nhận, hệ thống thường đối mặt với bốn r�
 - Tiền thu hộ (COD) bị sửa đổi bởi một cá nhân mà không có cơ chế duyệt chéo hay nhật ký kiểm toán chống giả mạo.
 - Liên kết tra cứu đơn hàng dùng mã tuần tự, không có chữ ký xác thực và không có thời hạn hiệu lực.
 
+## Sơ đồ rủi ro – biện pháp
+
+Sơ đồ ánh xạ ba nhóm rủi ro cốt lõi trong giao nhận sang các biện pháp **phân quyền**, **xác thực** và **bảo vệ dữ liệu** được minh họa trực tiếp trong ứng dụng:
+
+```mermaid
+flowchart LR
+    R1["Rủi ro: Lộ địa chỉ & SĐT"] --> P1["Phân quyền (ABAC, rate limit)"]
+    R1 --> D1["Bảo vệ dữ liệu (che SĐT, giới hạn trường hiển thị, Access Log)"]
+
+    R2["Rủi ro: Mất tài khoản (Phishing)"] --> A1["Xác thực (Passkey gắn tên miền, TOTP step-up, chờ 24h & thu hồi phiên)"]
+
+    R3["Rủi ro: Sửa dữ liệu (COD & Link)"] --> P2["Phân quyền (chặn tự duyệt / SoD)"]
+    R3 --> D2["Bảo vệ dữ liệu (Hash chain SHA-256, checkpoint độc lập, HMAC-SHA256 có hạn & thu hồi)"]
+
+    P1 --> T1["Tab 1: Lộ địa chỉ & SĐT"]
+    D1 --> T1
+    A1 --> T2["Tab 2: Mất tài khoản"]
+    P2 --> T3["Tab 3: Sửa tiền COD"]
+    D2 --> T3
+    D2 --> T4["Tab 4: Link tra cứu"]
+```
+
 ## Chức năng chính
 
 Ứng dụng hỗ trợ chuyển đổi chế độ **Trước/Sau**, nút **Làm lại** cho từng tab hoặc toàn bộ trang, cùng 4 kịch bản mô phỏng:

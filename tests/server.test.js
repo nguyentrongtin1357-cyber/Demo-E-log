@@ -54,8 +54,10 @@ test("Backend chặn truy cập trực tiếp file nhạy cảm và chạy healt
   await withServer(async ({ baseUrl }) => {
     const health = await jsonReq(baseUrl, "GET", "/api/health");
     assert.equal(health.status, 200);
-    assert.equal(health.data.storage, "sqlite");
-    assert.equal(health.data.hmacSecretConfigured, true);
+    assert.equal(health.data.ok, true);
+    assert.equal(health.data.hmacSecret, undefined);
+    assert.equal(health.data.kmsSource, undefined);
+    assert.equal(health.data.activeKeyId, undefined);
 
     const blocked = await jsonReq(baseUrl, "GET", "/server/env.js");
     assert.equal(blocked.status, 403);

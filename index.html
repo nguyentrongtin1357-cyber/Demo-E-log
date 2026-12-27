@@ -4,260 +4,357 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light">
-  <meta name="description" content="Mô phỏng trực quan các rủi ro bảo mật trong giao nhận và hiệu quả của biện pháp bảo vệ (dữ liệu giả, chạy offline).">
-  <title>Mô phỏng Bảo mật &amp; Quyền riêng tư trong Giao nhận</title>
+  <meta name="description" content="Mô phỏng bảo mật thông tin và quyền riêng tư trong giao nhận (E-Logistics).">
+  <title>E-Log Security — Bảo mật &amp; Quyền riêng tư trong Giao nhận</title>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-  <div class="container">
-    <div class="sim-banner">
-      <div><strong>Chế độ thực thi:</strong> <span id="serverStatusText">Đang kiểm tra kết nối máy chủ backend...</span></div>
-      <span id="serverStatusPill" class="status-pill neutral">Đang kết nối</span>
-    </div>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <h1>E-Log Security</h1>
+          <p class="subtitle">So sánh bảo mật &amp; quyền riêng tư trước và sau khi áp dụng biện pháp bảo vệ</p>
+        </div>
+      </div>
 
-    <header>
-      <h1>Bảo mật thông tin và quyền riêng tư trong giao nhận</h1>
-      <p class="subtitle">So sánh trực quan trạng thái trước và sau khi áp dụng các biện pháp bảo vệ.</p>
+      <div class="header-status">
+        <span id="serverStatusPill" class="status-pill neutral">
+          <span class="dot" aria-hidden="true"></span>
+          <span id="serverStatusText">Đang kết nối...</span>
+        </span>
+      </div>
     </header>
 
-    <noscript><p class="noscript-note">Trang mô phỏng cần bật JavaScript để chạy.</p></noscript>
+    <noscript><p class="noscript-note">Trang cần bật JavaScript để hoạt động.</p></noscript>
 
-    <div class="top-controls">
+    <div class="toolbar">
       <div class="mode-switch" role="group" aria-label="Chế độ bảo vệ">
-        <button type="button" id="btnModeBefore" class="mode-btn active" aria-pressed="true">Trước khi bảo vệ</button>
-        <button type="button" id="btnModeAfter" class="mode-btn" aria-pressed="false">Sau khi bảo vệ</button>
+        <button type="button" id="btnModeBefore" class="mode-btn" aria-pressed="false">Trước khi bảo vệ</button>
+        <button type="button" id="btnModeAfter" class="mode-btn active" aria-pressed="true">Sau khi bảo vệ</button>
       </div>
-      <button type="button" id="btnResetAll" class="btn btn-secondary">Làm lại</button>
+      <button type="button" id="btnResetAll" class="btn btn-secondary btn-sm">Đặt lại tất cả</button>
     </div>
 
-    <div class="tabs" role="tablist" aria-label="Các kịch bản mô phỏng">
-      <button type="button" class="tab-btn active" role="tab" aria-selected="true" id="tabBtn1" aria-controls="tab1" data-tab="tab1">1. Lộ địa chỉ</button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tabBtn2" aria-controls="tab2" data-tab="tab2">2. Mất tài khoản</button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tabBtn3" aria-controls="tab3" data-tab="tab3">3. Sửa COD</button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tabBtn4" aria-controls="tab4" data-tab="tab4">4. Link tra cứu</button>
-    </div>
-
-    <!-- TAB 1: LỘ ĐỊA CHỈ -->
-    <section id="tab1" class="panel active" role="tabpanel" aria-labelledby="tabBtn1">
-      <h2>1. Lộ địa chỉ và số điện thoại khách hàng</h2>
-      <p class="desc" id="tab1Desc"></p>
-
-      <div class="card">
-        <div class="form-grid">
-          <div class="field">
-            <label for="t1Order">Mã đơn hàng</label>
-            <select id="t1Order">
-              <option value="10231">Đơn 10231 (của Shipper A)</option>
-              <option value="10232">Đơn 10232 (của Shipper B)</option>
-            </select>
+    <details class="risk-map">
+      <summary class="risk-map-summary">
+        <span>Sơ đồ rủi ro – biện pháp</span>
+        <span class="risk-map-hint">Bấm để mở / thu gọn</span>
+      </summary>
+      <div class="risk-map-grid">
+        <div class="risk-row">
+          <div class="risk-node risk">
+            <span class="node-tag">Rủi ro</span>
+            <strong>Lộ địa chỉ &amp; SĐT</strong>
+            <span>Xem trái phép thông tin khách hàng, quét mã đơn</span>
           </div>
-          <div class="field">
-            <label for="t1Shipper">Người đang truy vấn</label>
-            <select id="t1Shipper">
-              <option value="Shipper A">Shipper A</option>
-              <option value="Shipper B">Shipper B</option>
-              <option value="Người lạ">Người lạ</option>
-            </select>
+          <div class="risk-arrow" aria-hidden="true">→</div>
+          <div class="risk-node measure">
+            <span class="node-tag">Phân quyền &amp; Bảo vệ dữ liệu</span>
+            <strong>ABAC + che SĐT + nhật ký truy cập</strong>
+            <span>Đúng shipper, đang giao, ≤ 500 m, giới hạn truy vấn</span>
           </div>
-          <div class="field">
-            <label for="t1Status">Trạng thái đơn</label>
-            <select id="t1Status">
-              <option value="Đang giao">Đang giao</option>
-              <option value="Đã giao">Đã giao</option>
-              <option value="Chờ lấy">Chờ lấy</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="t1Distance">Khoảng cách tới điểm giao (m)</label>
-            <input type="number" id="t1Distance" value="300" min="0" max="10000" step="50">
+          <div class="risk-arrow" aria-hidden="true">→</div>
+          <div class="risk-node demo">
+            <span class="node-tag">Minh họa</span>
+            <strong>Tab 1 &amp; Tab 4</strong>
+            <span>Lộ địa chỉ, link tra cứu tối giản dữ liệu</span>
           </div>
         </div>
-        <div class="actions">
-          <button type="button" id="t1BtnCheck" class="btn">Xem thông tin đơn</button>
-          <button type="button" id="t1BtnReset" class="btn btn-secondary">Làm lại</button>
-        </div>
-      </div>
 
-      <div id="t1Result" class="result-box" role="status" aria-live="polite" hidden></div>
-
-      <div class="card audit-card">
-        <div class="section-head">
-          <h3>Nhật ký truy cập (Access Log)</h3>
-          <span id="t1RateBadge" class="status-pill neutral">Chưa có truy vấn</span>
+        <div class="risk-row">
+          <div class="risk-node risk">
+            <span class="node-tag">Rủi ro</span>
+            <strong>Mất tài khoản</strong>
+            <span>Trang giả mạo lấy mật khẩu, OTP và đổi nơi nhận tiền</span>
+          </div>
+          <div class="risk-arrow" aria-hidden="true">→</div>
+          <div class="risk-node measure">
+            <span class="node-tag">Xác thực</span>
+            <strong>Passkey + TOTP step-up + giữ 24 giờ</strong>
+            <span>Khóa theo tên miền, hạn chế thiết bị mới, thu hồi phiên</span>
+          </div>
+          <div class="risk-arrow" aria-hidden="true">→</div>
+          <div class="risk-node demo">
+            <span class="node-tag">Minh họa</span>
+            <strong>Tab 2</strong>
+            <span>Chặn trang giả &amp; hủy yêu cầu đổi tài khoản</span>
+          </div>
         </div>
-        <div class="table-wrap">
-          <table class="log-table">
-            <thead>
-              <tr>
-                <th>Giờ</th>
-                <th>Người xem</th>
-                <th>Đơn</th>
-                <th>Kết quả</th>
-                <th>Mã lý do</th>
-              </tr>
-            </thead>
-            <tbody id="t1LogBody"></tbody>
-          </table>
+
+        <div class="risk-row">
+          <div class="risk-node risk">
+            <span class="node-tag">Rủi ro</span>
+            <strong>Sửa dữ liệu</strong>
+            <span>Tự ý sửa COD, sửa lén log, sửa tham số link</span>
+          </div>
+          <div class="risk-arrow" aria-hidden="true">→</div>
+          <div class="risk-node measure">
+            <span class="node-tag">Phân quyền &amp; Bảo vệ dữ liệu</span>
+            <strong>Duyệt chéo (SoD) + Hash chain + HMAC</strong>
+            <span>Chặn tự duyệt, đối chiếu checkpoint, thu hồi &amp; hết hạn link</span>
+          </div>
+          <div class="risk-arrow" aria-hidden="true">→</div>
+          <div class="risk-node demo">
+            <span class="node-tag">Minh họa</span>
+            <strong>Tab 3 &amp; Tab 4</strong>
+            <span>Chuỗi kiểm toán COD &amp; link ký số</span>
+          </div>
         </div>
       </div>
-    </section>
+    </details>
 
-    <!-- TAB 2: MẤT TÀI KHOẢN -->
-    <section id="tab2" class="panel" role="tabpanel" aria-labelledby="tabBtn2">
-      <h2>2. Mất tài khoản qua trang giả mạo</h2>
-      <p class="desc" id="tab2Desc"></p>
+    <nav class="tabs" role="tablist" aria-label="Các kịch bản bảo mật">
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" id="tabBtn1" aria-controls="tab1" data-tab="tab1">
+        <span class="tab-num">1</span> Lộ địa chỉ &amp; SĐT
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tabBtn2" aria-controls="tab2" data-tab="tab2">
+        <span class="tab-num">2</span> Mất tài khoản
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tabBtn3" aria-controls="tab3" data-tab="tab3">
+        <span class="tab-num">3</span> Sửa tiền COD
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tabBtn4" aria-controls="tab4" data-tab="tab4">
+        <span class="tab-num">4</span> Link tra cứu
+      </button>
+    </nav>
 
-      <div class="card">
-        <div class="form-grid">
-          <div class="field">
-            <label for="t2Domain">Trang web đang mở</label>
-            <select id="t2Domain">
-              <option value="giaohang.example">giaohang.example (Trang thật)</option>
-              <option value="giaohang-xacnhan.example">giaohang-xacnhan.example (Trang giả)</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="t2Method">Cách đăng nhập</label>
-            <select id="t2Method">
-              <option value="password_otp">Mật khẩu + OTP (TOTP)</option>
-              <option value="passkey">Passkey</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="t2Device">Thiết bị sử dụng</label>
-            <select id="t2Device">
-              <option value="trusted">Thiết bị quen</option>
-              <option value="new">Thiết bị mới</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="t2TotpCode">Mã TOTP 6 số (RFC 6238 — tùy chọn)</label>
-            <div class="inline-field">
-              <input type="text" id="t2TotpCode" inputmode="numeric" maxlength="6" placeholder="Để trống hoặc nhập 6 số">
-              <button type="button" id="t2BtnGetTotp" class="btn btn-secondary btn-compact">Lấy mã</button>
+    <main>
+      <!-- TAB 1: LỘ ĐỊA CHỈ -->
+      <section id="tab1" class="panel active" role="tabpanel" aria-labelledby="tabBtn1">
+        <div class="panel-head">
+          <h2>Lộ địa chỉ và số điện thoại khách hàng</h2>
+          <p class="desc" id="tab1Desc"></p>
+        </div>
+
+        <div class="card">
+          <div class="form-grid">
+            <div class="field">
+              <label for="t1Order">Mã đơn hàng</label>
+              <select id="t1Order">
+                <option value="10231">Đơn 10231 (Shipper A)</option>
+                <option value="10232">Đơn 10232 (Shipper B)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="t1Shipper">Người truy vấn</label>
+              <select id="t1Shipper">
+                <option value="Shipper A">Shipper A</option>
+                <option value="Shipper B">Shipper B</option>
+                <option value="Người lạ">Người lạ</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="t1Status">Trạng thái đơn</label>
+              <select id="t1Status">
+                <option value="Đang giao">Đang giao</option>
+                <option value="Đã giao">Đã giao</option>
+                <option value="Chờ lấy">Chờ lấy</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="t1Distance">Khoảng cách tới điểm giao (m)</label>
+              <input type="number" id="t1Distance" value="300" min="0" max="10000" step="50">
             </div>
           </div>
-        </div>
-        <div class="actions">
-          <button type="button" id="t2BtnLogin" class="btn">Thử đăng nhập</button>
-          <button type="button" id="t2BtnPayout" class="btn btn-secondary">Đổi tài khoản nhận tiền</button>
-          <button type="button" id="t2BtnReset" class="btn btn-secondary">Làm lại</button>
-        </div>
-
-        <div class="session-bar">
-          <span class="session-label">Phiên hiện tại:</span>
-          <span id="t2SessionBadge" class="status-pill neutral">Chưa đăng nhập</span>
-        </div>
-      </div>
-
-      <div id="t2AlertBox" class="alert-panel" hidden>
-        <div class="alert-content">
-          <strong>Cảnh báo bảo mật đã gửi tới chủ tài khoản</strong>
-          <p>Phát hiện yêu cầu đổi tài khoản nhận tiền COD (đang tạm giữ 24 giờ để chờ xác minh). Nếu bạn không thực hiện thao tác này, hãy hủy ngay.</p>
-        </div>
-        <button type="button" id="t2BtnRevoke" class="btn btn-danger">Không phải tôi — Hủy yêu cầu &amp; thu hồi phiên</button>
-      </div>
-
-      <div id="t2Result" class="result-box" role="status" aria-live="polite" hidden></div>
-    </section>
-
-    <!-- TAB 3: SỬA COD -->
-    <section id="tab3" class="panel" role="tabpanel" aria-labelledby="tabBtn3">
-      <h2>3. Sửa tiền thu hộ (COD) và chuỗi kiểm toán</h2>
-      <p class="desc" id="tab3Desc"></p>
-
-      <div class="card">
-        <div class="form-grid">
-          <div class="field">
-            <label for="t3Amount">Số tiền COD mới (đ)</label>
-            <input type="number" id="t3Amount" value="350000" min="0" step="1000">
-          </div>
-          <div class="field">
-            <label for="t3InitialCod">COD đang có hiệu lực</label>
-            <input type="text" id="t3InitialCod" value="500.000 đ" disabled>
-          </div>
-          <div class="field">
-            <label for="t3Approver">Người duyệt đề xuất</label>
-            <select id="t3Approver">
-              <option value="Minh">Minh (khác người đề xuất)</option>
-              <option value="Lan">Lan (tự duyệt — kiểm tra SoD)</option>
-            </select>
+          <div class="actions">
+            <button type="button" id="t1BtnCheck" class="btn">Xem thông tin đơn</button>
+            <button type="button" id="t1BtnReset" class="btn btn-secondary">Làm lại</button>
           </div>
         </div>
-        <div class="actions">
-          <button type="button" id="t3BtnPropose" class="btn">Lan đề xuất sửa COD</button>
-          <button type="button" id="t3BtnApprove" class="btn btn-secondary">Duyệt đề xuất</button>
-          <button type="button" id="t3BtnTamper" class="btn btn-secondary">Sửa lén bản ghi cũ</button>
-          <button type="button" id="t3BtnRehash" class="btn btn-secondary">Tính lại cả chuỗi</button>
-          <button type="button" id="t3BtnCheckpoint" class="btn btn-secondary">Đối chiếu checkpoint</button>
-          <button type="button" id="t3BtnReset" class="btn btn-secondary">Làm lại</button>
-        </div>
 
-        <div class="checkpoint-panel" id="t3CheckpointBox">
-          <div class="checkpoint-meta">
-            <span class="checkpoint-title">Checkpoint độc lập (lưu tách biệt / WORM)</span>
-            <span id="t3CheckpointHash" class="mono">Không có</span>
+        <div id="t1Result" class="result-box" role="status" aria-live="polite" hidden></div>
+
+        <div class="card audit-card">
+          <div class="section-head">
+            <h3>Nhật ký truy cập</h3>
+            <span id="t1RateBadge" class="status-pill neutral">Bình thường</span>
           </div>
-          <span id="t3CheckpointBadge" class="status-pill neutral">Chưa bật</span>
-        </div>
-
-        <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Bước</th>
-              <th>Nội dung</th>
-              <th>Hash SHA-256 (rút gọn)</th>
-            </tr>
-          </thead>
-          <tbody id="t3ChainBody"></tbody>
-        </table>
-        </div>
-      </div>
-
-      <div id="t3Result" class="result-box" role="status" aria-live="polite" hidden></div>
-    </section>
-
-    <!-- TAB 4: LINK TRA CỨU -->
-    <section id="tab4" class="panel" role="tabpanel" aria-labelledby="tabBtn4">
-      <h2>4. Link tra cứu đơn hàng cho khách</h2>
-      <p class="desc" id="tab4Desc"></p>
-
-      <div class="card">
-        <div class="form-grid">
-          <div class="field">
-            <label for="t4Order">Chọn đơn tạo link</label>
-            <select id="t4Order">
-              <option value="10231">Đơn 10231</option>
-              <option value="10232">Đơn 10232</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="t4LinkPreview">Link hiện tại</label>
-            <textarea id="t4LinkPreview" class="mono" readonly rows="3"></textarea>
+          <div class="table-wrap">
+            <table class="log-table">
+              <thead>
+                <tr>
+                  <th>Thời gian</th>
+                  <th>Người xem</th>
+                  <th>Đơn</th>
+                  <th>Kết quả</th>
+                  <th>Lý do</th>
+                </tr>
+              </thead>
+              <tbody id="t1LogBody"></tbody>
+            </table>
           </div>
         </div>
-        <div class="actions">
-          <button type="button" id="t4BtnOpen" class="btn">Mở link tra cứu</button>
-          <button type="button" id="t4BtnTamper" class="btn btn-secondary">Thử sửa link</button>
-          <button type="button" id="t4BtnRevoke" class="btn btn-secondary">Thu hồi link</button>
-          <button type="button" id="t4BtnExpire" class="btn btn-secondary">Để hết hạn</button>
-          <button type="button" id="t4BtnReset" class="btn btn-secondary">Làm lại</button>
+      </section>
+
+      <!-- TAB 2: MẤT TÀI KHOẢN -->
+      <section id="tab2" class="panel" role="tabpanel" aria-labelledby="tabBtn2">
+        <div class="panel-head">
+          <h2>Mất tài khoản qua trang giả mạo</h2>
+          <p class="desc" id="tab2Desc"></p>
         </div>
 
-        <div id="t4ParamsView" class="params-grid" hidden></div>
-      </div>
+        <div class="card">
+          <div class="form-grid">
+            <div class="field">
+              <label for="t2Domain">Trang web đang mở</label>
+              <select id="t2Domain">
+                <option value="giaohang.example">giaohang.example (Trang thật)</option>
+                <option value="giaohang-xacnhan.example">giaohang-xacnhan.example (Trang giả)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="t2Method">Phương thức đăng nhập</label>
+              <select id="t2Method">
+                <option value="password_otp">Mật khẩu + OTP (TOTP)</option>
+                <option value="passkey">Passkey</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="t2Device">Thiết bị sử dụng</label>
+              <select id="t2Device">
+                <option value="trusted">Thiết bị quen</option>
+                <option value="new">Thiết bị mới</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="t2TotpCode">Mã OTP 6 chữ số (tùy chọn)</label>
+              <div class="inline-field">
+                <input type="text" id="t2TotpCode" inputmode="numeric" maxlength="6" placeholder="Nhập mã 6 số">
+                <button type="button" id="t2BtnGetTotp" class="btn btn-secondary btn-compact" hidden>Lấy mã thử</button>
+              </div>
+            </div>
+          </div>
+          <div class="actions">
+            <button type="button" id="t2BtnLogin" class="btn">Đăng nhập</button>
+            <button type="button" id="t2BtnPayout" class="btn btn-secondary">Đổi tài khoản nhận tiền</button>
+            <button type="button" id="t2BtnReset" class="btn btn-secondary">Làm lại</button>
+          </div>
 
-      <div id="t4Result" class="result-box" role="status" aria-live="polite" hidden></div>
-    </section>
+          <div class="session-bar">
+            <span class="session-label">Phiên hiện tại</span>
+            <span id="t2SessionBadge" class="status-pill neutral">Chưa đăng nhập</span>
+          </div>
+        </div>
+
+        <div id="t2AlertBox" class="alert-panel" hidden>
+          <div class="alert-content">
+            <strong>Cảnh báo gửi chủ tài khoản</strong>
+            <p>Phát hiện yêu cầu đổi tài khoản nhận tiền đang chờ xác minh trong 24 giờ. Nếu không phải bạn thực hiện, hãy hủy ngay.</p>
+          </div>
+          <button type="button" id="t2BtnRevoke" class="btn btn-danger">Hủy yêu cầu &amp; đăng xuất</button>
+        </div>
+
+        <div id="t2Result" class="result-box" role="status" aria-live="polite" hidden></div>
+      </section>
+
+      <!-- TAB 3: SỬA COD -->
+      <section id="tab3" class="panel" role="tabpanel" aria-labelledby="tabBtn3">
+        <div class="panel-head">
+          <h2>Sửa tiền thu hộ (COD) và chuỗi kiểm toán</h2>
+          <p class="desc" id="tab3Desc"></p>
+        </div>
+
+        <div class="card">
+          <div class="form-grid form-grid-3">
+            <div class="field">
+              <label for="t3Amount">Số tiền COD mới (đ)</label>
+              <input type="number" id="t3Amount" value="350000" min="0" step="1000">
+            </div>
+            <div class="field">
+              <label for="t3InitialCod">COD đang áp dụng</label>
+              <input type="text" id="t3InitialCod" value="500.000 đ" disabled>
+            </div>
+            <div class="field">
+              <label for="t3Approver">Người duyệt đề xuất</label>
+              <select id="t3Approver">
+                <option value="Minh">Minh (duyệt chéo)</option>
+                <option value="Lan">Lan (tự duyệt)</option>
+              </select>
+            </div>
+          </div>
+          <div class="actions">
+            <button type="button" id="t3BtnPropose" class="btn">Lan đề xuất sửa COD</button>
+            <button type="button" id="t3BtnApprove" class="btn btn-secondary">Duyệt đề xuất</button>
+            <button type="button" id="t3BtnTamper" class="btn btn-secondary">Sửa lén bản ghi cũ</button>
+            <button type="button" id="t3BtnRehash" class="btn btn-secondary">Tính lại cả chuỗi</button>
+            <button type="button" id="t3BtnCheckpoint" class="btn btn-secondary">Đối chiếu checkpoint</button>
+            <button type="button" id="t3BtnReset" class="btn btn-secondary">Làm lại</button>
+          </div>
+
+          <div class="checkpoint-panel" id="t3CheckpointBox">
+            <div class="checkpoint-meta">
+              <span class="checkpoint-title">Mốc đối chiếu độc lập (Checkpoint)</span>
+              <span id="t3CheckpointHash" class="mono">—</span>
+            </div>
+            <span id="t3CheckpointBadge" class="status-pill neutral">Chưa bật</span>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Bước</th>
+                  <th>Nội dung</th>
+                  <th>Mã băm kiểm toán</th>
+                </tr>
+              </thead>
+              <tbody id="t3ChainBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="t3Result" class="result-box" role="status" aria-live="polite" hidden></div>
+      </section>
+
+      <!-- TAB 4: LINK TRA CỨU -->
+      <section id="tab4" class="panel" role="tabpanel" aria-labelledby="tabBtn4">
+        <div class="panel-head">
+          <h2>Link tra cứu đơn hàng cho khách</h2>
+          <p class="desc" id="tab4Desc"></p>
+        </div>
+
+        <div class="card">
+          <div class="form-grid">
+            <div class="field">
+              <label for="t4Order">Đơn hàng</label>
+              <select id="t4Order">
+                <option value="10231">Đơn 10231</option>
+                <option value="10232">Đơn 10232</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="t4LinkPreview">Đường dẫn tra cứu</label>
+              <textarea id="t4LinkPreview" class="mono" readonly rows="3"></textarea>
+            </div>
+          </div>
+          <div class="actions">
+            <button type="button" id="t4BtnOpen" class="btn">Mở link tra cứu</button>
+            <button type="button" id="t4BtnTamper" class="btn btn-secondary">Thử sửa link</button>
+            <button type="button" id="t4BtnRevoke" class="btn btn-secondary">Thu hồi link</button>
+            <button type="button" id="t4BtnExpire" class="btn btn-secondary">Để hết hạn</button>
+            <button type="button" id="t4BtnReset" class="btn btn-secondary">Làm lại</button>
+          </div>
+
+          <div id="t4ParamsView" class="params-grid" hidden></div>
+        </div>
+
+        <div id="t4Result" class="result-box" role="status" aria-live="polite" hidden></div>
+      </section>
+    </main>
 
     <footer class="site-footer">
-      Mã nguồn tách lớp: thuật toán trong <code>js/core</code>, giao diện trong <code>js/ui</code>.
-      Toàn bộ dữ liệu là dữ liệu giả.
+      E-Log Security &middot; Dữ liệu hiển thị là dữ liệu mẫu phục vụ minh họa.
     </footer>
   </div>
 
-  <!-- Thứ tự nạp quan trọng: cấu hình -> dữ liệu -> thuật toán (core) -> giao diện (ui) -> khởi động -->
+  <!-- Thứ tự nạp: cấu hình -> dữ liệu -> lõi -> giao diện -> khởi động -->
   <script src="js/config.js" defer></script>
   <script src="js/data/orders.js" defer></script>
   <script src="js/core/crypto.js" defer></script>

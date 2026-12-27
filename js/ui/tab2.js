@@ -40,15 +40,15 @@
     }),
     TOTP_INVALID: ({ attemptsRemaining }) => ({
       type: "deny",
-      title: "MÃ TOTP 6 SỐ KHÔNG HỢP LỆ",
-      body: `<p>Server xác minh RFC 6238 thất bại (mã sai hoặc đã hết chu kỳ 30 giây).${attemptsRemaining !== undefined ? ` Còn <strong>${esc(attemptsRemaining)}</strong> lần thử.` : ""}</p>`,
-      explain: "Nhập đúng mã 6 chữ số từ ứng dụng Authenticator (hoặc bật ALLOW_TOTP_PREVIEW=true khi demo cục bộ)."
+      title: "MÃ OTP KHÔNG HỢP LỆ",
+      body: `<p>Mã xác thực 6 chữ số không đúng hoặc đã hết hạn.${attemptsRemaining !== undefined ? ` Còn <strong>${esc(attemptsRemaining)}</strong> lần thử.` : ""}</p>`,
+      explain: "Vui lòng kiểm tra lại mã OTP từ ứng dụng xác thực của bạn."
     }),
     TOTP_LOCKED: () => ({
       type: "deny",
-      title: "TẠM KHÓA XÁC MINH TOTP (SAI 5 LẦN LIÊN TIẾP)",
-      body: "<p>Server trả HTTP 429 để chống dò mã TOTP (brute-force).</p>",
-      explain: "Trạng thái khóa được lưu bền vững trong SQLite. Bấm 'Làm lại' để đặt lại bộ đếm trong demo."
+      title: "TẠM KHÓA XÁC THỰC OTP (SAI 5 LẦN LIÊN TIẾP)",
+      body: "<p>Tạm ngưng xác thực OTP để bảo vệ tài khoản trước hành vi dò mã.</p>",
+      explain: "Vui lòng thử lại sau hoặc bấm 'Làm lại' để đặt lại phiên demo."
     }),
     [Login.PASSKEY_ORIGIN_MISMATCH]: () => ({
       type: "deny",
@@ -62,11 +62,11 @@
       body: `<p>Trang giả ${domainTag(FAKE)} vẫn lấy được mật khẩu + TOTP, nhưng server xem đây là thiết bị mới nên giới hạn quyền và khóa đổi tài khoản nhận tiền.</p>`,
       explain: "Giới hạn quyền TOTP trên thiết bị mới giúp kẻ gian không thể rút tiền ngay."
     }),
-    [Login.PASSKEY_OK]: ({ challenge }) => ({
+    [Login.PASSKEY_OK]: () => ({
       type: "allow",
       title: "ĐĂNG NHẬP AN TOÀN BẰNG PASSKEY",
-      body: `<p>Passkey xác thực thành công cho tên miền ${domainTag(REAL)}.${challenge ? ` Challenge server: <span class="mono">${esc(challenge.slice(0, 16))}...</span>` : ""}</p>`,
-      explain: `Khóa mật mã khớp đúng tên miền ${REAL} và phiên được lưu trong SQLite qua cookie HttpOnly.`
+      body: `<p>Passkey xác thực thành công cho tên miền ${domainTag(REAL)}.</p>`,
+      explain: `Khóa mật mã khớp đúng tên miền ${REAL}, chống giả mạo trang đăng nhập.`
     }),
     [Login.TOTP_NEW_DEVICE_RESTRICTED]: () => ({
       type: "info",
@@ -103,15 +103,15 @@
     }),
     [Payout.QUEUED_FOR_REVIEW]: ({ holdHours }) => ({
       type: "info",
-      title: `ĐÃ GỬI YÊU CẦU ĐỔI TÀI KHOẢN — CHỜ ${holdHours} GIỜ & NỀN TẢNG DUYỆT`,
-      body: `<p>Yêu cầu đã được lưu vào bảng <code>payout_requests</code> (SQLite), tạm giữ ${holdHours} giờ và gửi cảnh báo cho chủ tài khoản.</p>`,
-      explain: `Độ trễ ${holdHours} giờ giúp chủ tài khoản kịp hủy yêu cầu và thu hồi toàn bộ phiên nếu có bất thường.`
+      title: `ĐÃ GỬI YÊU CẦU ĐỔI TÀI KHOẢN — CHỜ ${holdHours} GIỜ`,
+      body: `<p>Yêu cầu đã được đưa vào hàng đợi xác minh ${holdHours} giờ và gửi cảnh báo cho chủ tài khoản.</p>`,
+      explain: `Độ trễ ${holdHours} giờ giúp chủ tài khoản kịp hủy yêu cầu và thu hồi phiên nếu có bất thường.`
     }),
     [Payout.CANCELLED_BY_OWNER]: () => ({
       type: "allow",
-      title: "ĐÃ HỦY YÊU CẦU & THU HỒI TOÀN BỘ PHIÊN TRÊN SERVER",
-      body: "<p>Server đã xóa yêu cầu đổi tài khoản nhận tiền khỏi SQLite và vô hiệu hóa toàn bộ cookie phiên đang mở.</p>",
-      explain: "Thời gian chờ 24 giờ cho phép chủ tài khoản chặn đứng thiệt hại ngay khi nhận được cảnh báo bất thường."
+      title: "ĐÃ HỦY YÊU CẦU & ĐĂNG XUẤT TOÀN BỘ PHIÊN",
+      body: "<p>Yêu cầu đổi tài khoản nhận tiền đã bị hủy và mọi phiên đăng nhập đang mở đã bị thu hồi.</p>",
+      explain: "Thời gian chờ 24 giờ cho phép chủ tài khoản chặn đứng thiệt hại ngay khi nhận được cảnh báo."
     })
   };
 
@@ -142,7 +142,7 @@
         badge.textContent = `Phiên hạn chế — ${methodLabel} (${deviceLabel})`;
       } else {
         badge.className = "status-pill allow";
-        badge.textContent = `Đang đăng nhập (HttpOnly cookie) — ${methodLabel} (${deviceLabel})`;
+        badge.textContent = `Đang đăng nhập — ${methodLabel} (${deviceLabel})`;
       }
     }
 

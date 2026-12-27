@@ -66,9 +66,9 @@
     }),
     [R.RATE_LIMITED]: () => ({
       type: "deny",
-      title: `TẠM KHÓA TRUY VẤN (SAI QUYỀN ${config.MAX_DENIED_ATTEMPTS} LẦN LIÊN TIẾP)`,
-      body: "<p>Server phát hiện nhiều lần truy vấn không hợp lệ liên tiếp và trả mã HTTP 429 để chống dò quét mã đơn.</p>",
-      explain: "Giới hạn tốc độ được lưu trong SQLite nên tải lại trang vẫn giữ trạng thái khóa. Bấm 'Làm lại' để đặt lại."
+      title: `TẠM KHÓA TRUY VẤN (${config.MAX_DENIED_ATTEMPTS} LẦN SAI QUYỀN LIÊN TIẾP)`,
+      body: "<p>Hệ thống tạm chặn truy vấn để chống dò quét mã đơn hàng.</p>",
+      explain: "Giới hạn truy vấn giúp ngăn người lạ tự động quét tuần tự thông tin đơn hàng. Bấm 'Làm lại' để đặt lại."
     }),
     [R.OK]: ({ orderView, verdict }) => ({
       type: "allow",

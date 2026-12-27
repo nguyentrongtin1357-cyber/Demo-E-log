@@ -40,9 +40,9 @@
     }),
     revoked: ({ link }) => ({
       type: "deny",
-      title: "TỪ CHỐI: LINK ĐÃ BỊ THU HỒI (SQLITE)",
-      body: `<p>Chữ ký ${mono(format.shortHash(link.sig))} hợp lệ nhưng nằm trong bảng <code>revoked_links</code>.</p>`,
-      explain: "Khi khách lỡ chia sẻ link ra ngoài, server thu hồi bền vững ngay trước khi link tự hết hạn."
+      title: "TỪ CHỐI: LINK ĐÃ BỊ THU HỒI",
+      body: `<p>Chữ ký ${mono(format.shortHash(link.sig))} hợp lệ nhưng đã nằm trong danh sách thu hồi.</p>`,
+      explain: "Khi khách lỡ chia sẻ link ra ngoài, hệ thống thu hồi ngay trước khi link tự hết hạn."
     }),
     expired: ({ link }) => ({
       type: "deny",
@@ -67,9 +67,9 @@
     }),
     revokedNotice: ({ link }) => ({
       type: "info",
-      title: "ĐÃ THU HỒI LINK TRÊN SERVER",
-      body: `<p>Chữ ký ${mono(format.shortHash(link.sig))} đã được lưu vào bảng <code>revoked_links</code> (SQLite). Hãy bấm <strong>Mở link tra cứu</strong> để kiểm tra.</p>`,
-      explain: "Tải lại trang vẫn giữ trạng thái thu hồi của link này."
+      title: "ĐÃ THU HỒI LINK",
+      body: `<p>Đường dẫn mang chữ ký ${mono(format.shortHash(link.sig))} đã bị vô hiệu hóa. Hãy bấm <strong>Mở link tra cứu</strong> để kiểm tra.</p>`,
+      explain: "Trạng thái thu hồi được lưu bền vững ngay cả khi tải lại trang."
     })
   };
 

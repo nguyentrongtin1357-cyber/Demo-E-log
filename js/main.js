@@ -75,11 +75,8 @@
     try {
       const res = await api.get("/api/health");
       if (res.ok && res.data.ok) {
-        const kmsLabel = res.data.activeKeyId ? ` | KMS kid: ${res.data.activeKeyId}` : "";
-        const protoLabel = res.data.tlsEnabled ? "HTTPS" : "HTTP";
-        textEl.textContent = `Đã kết nối Backend (${protoLabel} + SQLite${kmsLabel}). Mọi kiểm tra ABAC, TOTP, WebAuthn verify, hash chain và ký HMAC thực thi phía server.`;
+        textEl.textContent = "Hệ thống sẵn sàng";
         pillEl.className = "status-pill allow";
-        pillEl.textContent = "Server SQLite OK";
         const totpBtn = byId("t2BtnGetTotp");
         if (totpBtn) totpBtn.hidden = !res.data.totpPreviewEnabled;
         return true;
@@ -87,9 +84,8 @@
     } catch {
       // fallback message below
     }
-    textEl.textContent = "Không kết nối được backend. Hãy chạy 'node server/index.js' và mở http://localhost:3000.";
+    textEl.textContent = "Mất kết nối máy chủ";
     pillEl.className = "status-pill deny";
-    pillEl.textContent = "Mất kết nối API";
     return false;
   }
 
