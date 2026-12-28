@@ -256,6 +256,7 @@
       applyMode(mode) {
         byId("tab3Desc").textContent = copy.descriptions.tab3[mode];
         byId("t3BtnPropose").textContent = copy.proposeButton[mode];
+        reset();
       },
       load,
       reset
